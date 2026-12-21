@@ -20,10 +20,14 @@ description: What is done and what comes next.
 - Predicted ground track and impact point once a missile has been seen.
 - Scenario 03 (ballistic warning), with a test that the satellite adds minutes of warning.
 
+## Milestone 3: satellites as eyes (done)
+
+- Civil imaging satellites with their published swaths, drawn as strips on the map.
+- Pass prediction over a site: when it is covered, by which satellite, and the gaps between.
+- Scenario 04 (eyes overhead), with a test that the passes are found and that Fylingdales tracks
+  each satellite before it reaches the site.
+
 ## Later
 
-- Saturation: many cheap drones and decoys arriving together, the way the reference picture shows
-  defences being overwhelmed.
 - Fighter patrols and ground-based air defence engagement zones.
-- Satellites as warfare tools: reconnaissance passes and their timing.
 - Placing your own sensors and launching your own scenarios.

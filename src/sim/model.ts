@@ -36,6 +36,8 @@ export type Vehicle = {
   readonly kind: VehicleKind;
   readonly affiliation: Affiliation;
   readonly motion: Motion;
+  /** For imaging satellites: the width of the strip of ground they picture, km. */
+  readonly swathKm?: number;
 };
 
 export type SensorKind = 'early-warning' | 'infrared' | 'air-surveillance' | 'naval' | 'airborne';

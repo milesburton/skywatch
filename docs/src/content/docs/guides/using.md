@@ -27,6 +27,8 @@ description: The controls, what the symbols mean, and how to share a view.
 | Dashed label, "UNSEEN" | Not seen by any sensor now |
 | Orange crosshair | The objective in a scenario |
 | Orange circle | Launch point of a ballistic missile (notional) |
+| Pale blue strip | The ground an imaging satellite pictures; brighter where it has just passed |
+| Blue dashed ring on the objective | An imaging satellite is over it now |
 | Dashed red line, red cross | Predicted ground track and impact point of a ballistic missile that has been seen |
 
 Colours: white for civil traffic, blue for friendly, orange for unknown.

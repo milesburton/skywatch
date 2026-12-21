@@ -1,6 +1,7 @@
 import { ballisticState, impactTime, type Phase } from '../sim/ballistic.ts';
 import { type DetectionLog, vehiclePosition } from '../sim/engine.ts';
 import type { Scenario, Vehicle } from '../sim/model.ts';
+import type { Pass } from '../sim/passes.ts';
 import { SPACE_ALT_M } from '../sim/radar.ts';
 import { clock } from './summary.ts';
 import { font, THEME } from './theme.ts';
@@ -170,5 +171,54 @@ export const drawProfile = (
     ctx.stroke();
     ctx.globalAlpha = 1;
   }
+  ctx.restore();
+};
+
+/** A timeline of imaging passes over the objective: when the site can be pictured, and the gaps. */
+export const drawPasses = (
+  ctx: CanvasRenderingContext2D,
+  scenario: Scenario,
+  passes: readonly Pass[],
+  now: number,
+  box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number },
+): void => {
+  const site = scenario.objective?.label.split(' · ')[0] ?? 'OBJECTIVE';
+  const plot = { x: box.x + 12, y: box.y + 30, w: box.w - 24, h: box.h - 52 };
+  const xOf = (t: number): number => plot.x + (t / Math.max(1, scenario.durationS)) * plot.w;
+  const name = (id: string): string =>
+    scenario.vehicles.find((v) => v.id === id)?.callsign.toUpperCase() ?? id;
+  ctx.save();
+  ctx.fillStyle = 'rgba(11, 13, 16, 0.9)';
+  ctx.fillRect(box.x, box.y, box.w, box.h);
+  ctx.strokeStyle = THEME.coast;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(box.x + 0.5, box.y + 0.5, box.w - 1, box.h - 1);
+  ctx.letterSpacing = '1px';
+  ctx.font = font(10, 600);
+  ctx.fillStyle = THEME.label;
+  ctx.fillText(`IMAGING PASSES OVER ${site}`, box.x + 10, box.y + 16);
+  ctx.fillStyle = 'rgba(120, 130, 145, 0.1)';
+  ctx.fillRect(plot.x, plot.y, plot.w, plot.h);
+  ctx.font = font(8);
+  for (const [i, p] of passes.entries()) {
+    const x = xOf(p.start);
+    const w = Math.max(3, xOf(p.end) - x);
+    ctx.fillStyle = p.end < now ? 'rgba(127, 180, 220, 0.55)' : THEME.friendly;
+    ctx.fillRect(x, plot.y, w, plot.h);
+    const text = `${name(p.vehicleId)} ${clock(p.closest)}`;
+    const tw = ctx.measureText(text).width;
+    ctx.fillText(text, Math.min(x + w + 4, plot.x + plot.w - tw), plot.y + 9 + (i % 2) * 11);
+  }
+  ctx.fillStyle = THEME.labelDim;
+  ctx.fillText(clock(0), plot.x, plot.y + plot.h + 12);
+  ctx.textAlign = 'right';
+  ctx.fillText(clock(scenario.durationS), plot.x + plot.w, plot.y + plot.h + 12);
+  ctx.textAlign = 'left';
+  ctx.strokeStyle = THEME.white;
+  ctx.globalAlpha = 0.6;
+  ctx.beginPath();
+  ctx.moveTo(xOf(now) + 0.5, plot.y - 4);
+  ctx.lineTo(xOf(now) + 0.5, plot.y + plot.h + 4);
+  ctx.stroke();
   ctx.restore();
 };

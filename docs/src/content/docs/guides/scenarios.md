@@ -42,7 +42,8 @@ descends steadily.
   with `kind: 'ballistic-missile'`. Flight time and peak height follow the rules on
   [Ballistic missiles](/concepts/ballistic/); `flightS` and `apogeeKm` override them.
 - Satellites come from the TLE snapshot: `satellites(['ISS (ZARYA)', 'GPS '])` adds every satellite
-  whose name starts with one of those strings.
+  whose name starts with one of those strings. `imagingSatellites(['SENTINEL-2', 'LANDSAT 8'])` does
+  the same and gives each its swath (`swathKm`), so its passes over the objective are worked out.
 
 ## Sensors
 

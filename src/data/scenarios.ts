@@ -20,6 +20,20 @@ const satellites = (names: readonly string[]): readonly Vehicle[] =>
     motion: { type: 'orbit' as const, tle },
   }));
 
+/** Published swath widths of civil Earth-observation satellites, km. */
+const SWATH_KM: readonly (readonly [string, number])[] = [
+  ['SENTINEL-2', 290],
+  ['LANDSAT', 185],
+];
+
+/** Imaging satellites: shown in blue as friendly, with the strip of ground they picture. */
+const imagingSatellites = (names: readonly string[]): readonly Vehicle[] =>
+  satellites(names).map((v) => ({
+    ...v,
+    affiliation: 'friendly' as const,
+    swathKm: SWATH_KM.find(([prefix]) => v.callsign.startsWith(prefix))?.[1] ?? 200,
+  }));
+
 const civilTraffic: readonly Vehicle[] = [
   {
     id: 'baw432',
@@ -260,5 +274,16 @@ export const SCENARIOS: readonly Scenario[] = [
     sensors: [...FIXED_SENSORS, EARLY_WARNING_SATELLITE],
     objective: { label: 'OBJ-02 · NOTIONAL INLAND TARGET', lon: -1.5, lat: 52.5 },
     bounds: { west: -16, south: 47, east: 66, north: 70 },
+  },
+  {
+    id: '04',
+    title: 'Eyes overhead',
+    brief:
+      'Imaging satellites on public, predictable orbits. Each pictures a strip of ground as it passes; the panel shows when one will next be over the notional site, and Fylingdales tracks them all.',
+    epoch: '2026-12-21T10:35:00Z',
+    durationS: 3660,
+    vehicles: [...civilTraffic.slice(0, 2), ...imagingSatellites(['SENTINEL-2', 'LANDSAT 8', 'LANDSAT 9'])],
+    sensors: FIXED_SENSORS,
+    objective: { label: 'OBJ-03 · NOTIONAL SITE', lon: 1.0, lat: 52.2 },
   },
 ];

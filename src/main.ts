@@ -14,6 +14,7 @@ import {
   vehiclePosition,
 } from './sim/engine.ts';
 import type { Scenario } from './sim/model.ts';
+import { allPassesOver, type Pass } from './sim/passes.ts';
 import { drawScene, type Trail } from './view/draw.ts';
 import { clock, trackRows, utc } from './view/summary.ts';
 import { projectionFor, type Viewport, zoomAt } from './view/viewport.ts';
@@ -74,6 +75,7 @@ let active: {
   readonly key: string;
   readonly scenario: Scenario;
   readonly log: DetectionLog;
+  readonly passes: readonly Pass[];
   readonly first: ReadonlyMap<string, FirstDetection | null>;
 } | null = null;
 const activeScenario = () => {
@@ -82,7 +84,9 @@ const activeScenario = () => {
     const s = base();
     const scenario = { ...s, sensors: s.sensors.filter((x) => !state.disabled.has(x.id)) };
     const log = detectionLog(scenario);
-    active = { key, scenario, log, first: firstFromLog(log) };
+    const o = scenario.objective;
+    const passes = o ? allPassesOver(scenario, [o.lon, o.lat]) : [];
+    active = { key, scenario, log, passes, first: firstFromLog(log) };
   }
   return active;
 };
@@ -239,14 +243,30 @@ const trailsFor = (scenario: Scenario, t: number): ReadonlyMap<string, Trail> =>
   );
 };
 
+/** Imaging satellites' ground tracks, ten minutes either side of now, for drawing their swaths. */
+const swathsFor = (scenario: Scenario, t: number): ReadonlyMap<string, Trail> => {
+  const epochMs = Date.parse(scenario.epoch);
+  return new Map(
+    scenario.vehicles
+      .filter((v) => v.swathKm !== undefined)
+      .map((v) => [
+        v.id,
+        Array.from({ length: 61 }, (_, i) => vehiclePosition(v, t - 600 + i * 20, epochMs)).filter(
+          (p) => p !== null,
+        ),
+      ]),
+  );
+};
+
 const trackList = $<HTMLUListElement>('tracks');
 let lastPanel = '';
 const renderPanel = (
   scenario: Scenario,
   frame: ReturnType<typeof frameAt>,
   first: ReadonlyMap<string, FirstDetection | null>,
+  passes: readonly Pass[],
 ): void => {
-  const rows = trackRows(scenario, frame, first);
+  const rows = trackRows(scenario, frame, first, passes);
   const key = JSON.stringify([rows, state.selected]);
   if (key === lastPanel) return;
   lastPanel = key;
@@ -284,7 +304,7 @@ const renderPanel = (
 
 /** Draws the current state. Called every frame, and straight after a resize. */
 const draw = (now: number): void => {
-  const { scenario, first, log } = activeScenario();
+  const { scenario, first, log, passes } = activeScenario();
   try {
     const epochMs = Date.parse(scenario.epoch);
     const frame = frameAt(scenario, state.t);
@@ -296,6 +316,8 @@ const draw = (now: number): void => {
       scenario,
       frame,
       trails: trailsFor(scenario, state.t),
+      swaths: swathsFor(scenario, state.t),
+      passes,
       headings: new Map(scenario.vehicles.map((v) => [v.id, headingAt(v, state.t, epochMs)])),
       firstSeen: first,
       detections: log,
@@ -309,7 +331,7 @@ const draw = (now: number): void => {
       sweep: (now / 20) % 360,
       selected: state.selected,
     });
-    renderPanel(scenario, frame, first);
+    renderPanel(scenario, frame, first, passes);
     $('error').hidden = true;
   } catch (err) {
     // Show the failure rather than a silently empty map.

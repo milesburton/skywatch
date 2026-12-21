@@ -1,11 +1,12 @@
 import { type GeoPermissibleObjects, type GeoProjection, geoCircle, geoPath } from 'd3-geo';
 import { impactTime, type Phase } from '../sim/ballistic.ts';
 import type { DetectionLog, FirstDetection, Frame } from '../sim/engine.ts';
-import { kmToArcDeg, type Position } from '../sim/geo.ts';
+import { bearingDeg, destination, kmToArcDeg, type LonLat, type Position } from '../sim/geo.ts';
 import type { Affiliation, Scenario, Sensor, Vehicle } from '../sim/model.ts';
+import { covers, type Pass } from '../sim/passes.ts';
 import { detectionRangeKm } from '../sim/radar.ts';
 import { type Label, placeLabels as place } from './labels.ts';
-import { drawProfile, profileOf, profileVehicle } from './profile.ts';
+import { drawPasses, drawProfile, profileOf, profileVehicle } from './profile.ts';
 import { clock } from './summary.ts';
 import { font, THEME } from './theme.ts';
 
@@ -31,6 +32,10 @@ export type Scene = {
   readonly selected: string | null;
   /** Flight phase of each ballistic missile in flight. */
   readonly phases: ReadonlyMap<string, Phase>;
+  /** Ground track of each imaging satellite, ten minutes either side of now (now in the middle). */
+  readonly swaths: ReadonlyMap<string, Trail>;
+  /** Imaging passes over the objective. */
+  readonly passes: readonly Pass[];
 };
 
 const PHASE_TAG: Readonly<Record<Phase, string>> = {
@@ -153,6 +158,38 @@ const coverageLayer = (ctx: Ctx, s: Scene): void => {
     ctx.stroke();
     ctx.setLineDash([]);
   }
+};
+
+/**
+ * The strip of ground an imaging satellite pictures: its ground track widened by the swath. The part
+ * already flown is brighter than the part to come.
+ */
+const swathStrip = (ctx: Ctx, s: Scene, v: Vehicle, track: Trail): void => {
+  const width = v.swathKm;
+  if (width === undefined || track.length < 3) return;
+  const edges = track.map((pos, i) => {
+    const a = track[Math.max(0, i - 1)] ?? pos;
+    const b = track[Math.min(track.length - 1, i + 1)] ?? pos;
+    const heading = bearingDeg([a.lon, a.lat], [b.lon, b.lat]);
+    const here: LonLat = [pos.lon, pos.lat];
+    return [destination(here, heading - 90, width / 2), destination(here, heading + 90, width / 2)] as const;
+  });
+  const mid = Math.floor(track.length / 2);
+  const fillPart = (from: number, to: number, alpha: number): void => {
+    const part = edges.slice(from, to + 1);
+    const ring = [...part.map(([l]) => l), ...part.map(([, r]) => r).reverse()];
+    const pts = ring.map((ll) => s.projection(ll as [number, number]));
+    // Skip a part that crosses the date line or leaves the projection: it would smear across the map.
+    const lons = ring.map(([lon]) => lon);
+    if (pts.some((pt) => !pt) || Math.max(...lons) - Math.min(...lons) > 180) return;
+    ctx.beginPath();
+    for (const pt of pts) if (pt) ctx.lineTo(pt[0], pt[1]);
+    ctx.closePath();
+    ctx.fillStyle = `rgba(127, 180, 220, ${alpha})`;
+    ctx.fill();
+  };
+  fillPart(0, mid, 0.16);
+  fillPart(mid, track.length - 1, 0.06);
 };
 
 /** What a map label looks like; where it goes is decided by labels.ts. */
@@ -337,6 +374,22 @@ const objective = (ctx: Ctx, s: Scene): readonly MapLabel[] => {
   const xy = o ? s.projection([o.lon, o.lat]) : null;
   if (!o || !xy) return [];
   const [x, y] = xy;
+  const imagedBy = s.frame.contacts
+    .filter(
+      (c) =>
+        c.vehicle.swathKm !== undefined &&
+        covers([c.position.lon, c.position.lat], [o.lon, o.lat], c.vehicle.swathKm),
+    )
+    .map((c) => c.vehicle.callsign);
+  if (imagedBy.length > 0) {
+    ctx.strokeStyle = THEME.friendly;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.arc(x, y, 34, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
   ctx.strokeStyle = THEME.unknown;
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -357,10 +410,10 @@ const objective = (ctx: Ctx, s: Scene): readonly MapLabel[] => {
   return [
     {
       ...mapLabel(ctx, {
-        text: o.label,
+        text: imagedBy.length > 0 ? `${o.label} · IMAGED NOW BY ${imagedBy.join(', ')}` : o.label,
         x,
         y,
-        gap: 32,
+        gap: imagedBy.length > 0 ? 40 : 32,
         colour: THEME.unknown,
         boxed: false,
         seen: true,
@@ -460,6 +513,7 @@ export const drawScene = (ctx: Ctx, s: Scene): void => {
   ctx.stroke();
   placeLabels(ctx, s.projection);
   coverageLayer(ctx, s);
+  for (const v of s.scenario.vehicles) swathStrip(ctx, s, v, s.swaths.get(v.id) ?? []);
   const sites = s.frame.sensors.flatMap(({ sensor, position }) => sensorMark(ctx, s, sensor, position));
   const target = objective(ctx, s);
   const impacts = predictedImpacts(ctx, s);
@@ -468,12 +522,15 @@ export const drawScene = (ctx: Ctx, s: Scene): void => {
   for (const l of place([...target, ...impacts, ...tags, ...sites], { x: 0, y: 0, w: s.width, h: s.height }))
     drawLabel(ctx, l);
   const v = profileVehicle(s.scenario, s.selected);
-  if (v && s.width > PROFILE_W + 40 && s.height > PROFILE_H + 120) {
+  const roomy = s.width > PROFILE_W + 40 && s.height > PROFILE_H + 120;
+  if (v && roomy) {
     drawProfile(ctx, profileOf(s.scenario, v, s.detections), s.frame.t, {
       x: 16,
       y: 52,
       w: PROFILE_W,
       h: PROFILE_H,
     });
+  } else if (roomy && s.passes.length > 0) {
+    drawPasses(ctx, s.scenario, s.passes, s.frame.t, { x: 16, y: 52, w: PROFILE_W, h: 96 });
   }
 };

@@ -27,6 +27,18 @@ export const bearingDeg = (a: LonLat, b: LonLat): number => {
   return (deg(Math.atan2(y, x)) + 360) % 360;
 };
 
+/** The point km away from a on the given initial bearing. */
+export const destination = (a: LonLat, bearing: number, km: number): LonLat => {
+  const d = km / EARTH_RADIUS_KM;
+  const b = rad(bearing);
+  const lat1 = rad(a[1]);
+  const lat2 = Math.asin(Math.sin(lat1) * Math.cos(d) + Math.cos(lat1) * Math.sin(d) * Math.cos(b));
+  const lon2 =
+    rad(a[0]) +
+    Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(lat1), Math.cos(d) - Math.sin(lat1) * Math.sin(lat2));
+  return [((deg(lon2) + 540) % 360) - 180, deg(lat2)];
+};
+
 /** The point a fraction f of the way from a to b along the great circle. */
 export const interpolate = (a: LonLat, b: LonLat, f: number): LonLat => {
   const d = distanceKm(a, b) / EARTH_RADIUS_KM;

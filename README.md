@@ -6,9 +6,9 @@ when each one is first seen.
 
 **Live (LAN):** https://skywatch.home.arpa
 
-**Status:** milestones 1 and 2 done: map, ground, naval and airborne radars, scripted traffic,
-live-orbit satellites, ballistic missiles with infrared early warning and an altitude panel, three
-scenarios. Private until refined.
+**Status:** milestones 1 to 3 done: map, ground, naval and airborne radars, scripted traffic,
+live-orbit satellites, ballistic missiles with infrared early warning and an altitude panel, imaging
+satellite passes over a site, four scenarios. Private until refined.
 
 Everything is notional or approximate: invented routes and callsigns, radar positions from public
 sources, round public range figures. No scenario depicts a real event.

@@ -46,3 +46,4 @@ countries' cover overlaps the UK's; they are not where real radars are.
 - Coastlines: [Natural Earth](https://www.naturalearthdata.com/) 1:50m (public domain), via the
   `world-atlas` package.
 - Satellites: [CelesTrak](https://celestrak.org/) element sets, snapshot of 21 December 2026.
+- Imaging swaths: Sentinel-2 290 km (ESA), Landsat 8 and 9 185 km (USGS), published figures.
