@@ -39,6 +39,8 @@ export type Scene = {
   readonly passes: readonly Pass[];
   /** Fighters sent to tracks: when they set off and where they meet them. */
   readonly plans: readonly InterceptPlan[];
+  /** Points of a track being drawn in the scenario writer. */
+  readonly draft: readonly LonLat[];
 };
 
 const PHASE_TAG: Readonly<Record<Phase, string>> = {
@@ -576,6 +578,26 @@ const reactions = (ctx: Ctx, s: Scene): readonly MapLabel[] => {
   return [...bases, ...meets];
 };
 
+/** The track being drawn: a dashed white line through the points clicked so far. */
+const draftLine = (ctx: Ctx, s: Scene): void => {
+  if (s.draft.length === 0) return;
+  const pts = s.draft.map((p) => s.projection([p[0], p[1]]));
+  ctx.strokeStyle = THEME.white;
+  ctx.fillStyle = THEME.white;
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  for (const pt of pts) if (pt) ctx.lineTo(pt[0], pt[1]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  for (const pt of pts) {
+    if (!pt) continue;
+    ctx.beginPath();
+    ctx.arc(pt[0], pt[1], 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+};
+
 const PROFILE_W = 400;
 const PROFILE_H = 170;
 
@@ -599,6 +621,7 @@ export const drawScene = (ctx: Ctx, s: Scene): void => {
   const reacts = reactions(ctx, s);
   for (const c of s.frame.contacts) trailLine(ctx, s, c.vehicle, s.trails.get(c.vehicle.id) ?? []);
   const tags = s.frame.contacts.flatMap((c) => contactMark(ctx, s, c.vehicle, c.position, c.seenBy));
+  draftLine(ctx, s);
   for (const l of place([...target, ...impacts, ...reacts, ...tags, ...sites], {
     x: 0,
     y: 0,

@@ -19,6 +19,7 @@ src/
     model.ts     the types: vehicles, sensors, scenarios
   data/        sensors, scenarios and the TLE snapshot
     placed.ts    sensors you place: types, the link format, adding them to a scenario
+    custom.ts    scenarios you write: track types, building the scenario, the link format
   view/        drawing and panel text
     viewport.ts  Mercator framing, zoom and pan (d3-geo)
     draw.ts      draws one frame onto the canvas
@@ -26,6 +27,7 @@ src/
     profile.ts   the altitude panel, imaging-pass timeline and reaction-time panel
     summary.ts   the track list's wording
     theme.ts     colours and fonts
+  writer.ts    the "Write a scenario" controls
   main.ts      the page shell: state, controls, animation loop
 ```
 

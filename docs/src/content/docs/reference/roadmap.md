@@ -43,6 +43,13 @@ description: What is done and what comes next.
 - Tests that placed sensors join the scenario and that position and height change when a low track
   is seen.
 
+## Milestone 6: writing your own scenarios (done)
+
+- Draw tracks on the map (aircraft, fast jets, low fliers, ships, ballistic missiles) with a type,
+  side, height and speed; give the scenario a title and brief.
+- Shared through the address, checked field by field when read back in.
+- Public: the repository and a hosted copy at milesburton.com/skywatch/.
+
 ## Later
 
-- Writing your own scenarios in the browser.
+- Ideas welcome as GitHub issues.

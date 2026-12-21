@@ -3,6 +3,9 @@ title: Writing a scenario
 description: How to add a scenario with routes, ships, satellites and sensors.
 ---
 
+This page is about adding a built-in scenario in code. To try an idea without code, use **Write a
+scenario** in the app instead (see [Using Skywatch](/guides/using/)).
+
 Scenarios live in `src/data/scenarios.ts`. Each is a plain object:
 
 ```ts

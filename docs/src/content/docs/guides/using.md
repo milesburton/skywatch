@@ -11,6 +11,7 @@ description: The controls, what the symbols mean, and how to share a view.
 - **Sensors**: switch individual sensors off to see what each one contributes. First-seen and
   warning times are worked out again straight away.
 - **Your sensors**: place your own radars; see below.
+- **Write a scenario**: draw your own tracks; see below.
 - **Timeline**: play or pause, choose a speed (1× to 60×), or drag to any moment.
 - **Map**: scroll to zoom, drag to pan.
 - **Tracks**: click one to bring its label forward on the map and chart its altitude.
@@ -36,7 +37,23 @@ coastal radar placed at sea east of Shetland (about 60.3° N, 1.5° E) brings th
 hilltop-height one at the same spot to T+07:10. Height matters because of the
 [radar horizon](/concepts/radar-horizon/).
 
-## Symbols
+## Writing your own scenario
+
+Open **Write a scenario**, give it a title and a brief if you like, then for each track:
+
+1. Choose the **track type** (aircraft, fast jet, low-flying and fast, ship, or ballistic missile),
+   **who it is** (unknown, friendly or civil), its **height** and its **speed**. Each type fills in a
+   usual height and speed.
+2. Press **Add track** and click the map to lay down its route. Time pauses while you draw.
+3. Press **Finish track** (Esc cancels). A ballistic missile needs only two clicks, launch then
+   target, and finishes itself.
+
+Up to twelve tracks. Your scenario appears in the scenario list as **Yours** and plays from the start
+each time you change it. It runs against the built-in radars, the infrared early-warning satellite,
+and any sensors you placed, and lasts until the last track arrives (at most three hours).
+
+Tracks are numbered TRK 1001 onwards. Nothing is stored anywhere: the scenario lives in the address
+(`s=…`), so copy the address to keep or share it. **Clear scenario** starts again.
 
 | Symbol | Meaning |
 |---|---|
@@ -84,5 +101,5 @@ The address can open a scenario at a moment and coverage height:
 `?scenario=02&t=1500&alt=30` opens scenario 02, paused 25 minutes in, with coverage for a 30 m
 target. Without `t` the scenario plays from the start. Your sensors are kept in the address as
 `add=h:1.50,60.30;m:-6.20,58.60` (`m` coastal, `h` hilltop, `s` space-watching, then
-longitude and latitude), so copying the address shares them.
+longitude and latitude), so copying the address shares them. A scenario you wrote is kept as `s=`.
 `alt` takes 30, 300, 3000 or 10000.

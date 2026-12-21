@@ -331,3 +331,53 @@ summary:focus-visible {
 canvas.placing {
   cursor: crosshair;
 }
+
+.writer .sub {
+  display: block;
+  margin-top: 8px;
+  color: var(--dim);
+  font-size: 11px;
+}
+.writer input,
+.writer textarea,
+.writer select {
+  display: block;
+  width: 100%;
+  margin-top: 3px;
+  box-sizing: border-box;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  padding: 5px 7px;
+  font: inherit;
+  font-size: 11px;
+}
+.writer textarea {
+  resize: vertical;
+}
+.writer .pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.writer .segmented {
+  margin-top: 10px;
+}
+.writer .segmented button:disabled,
+.writer .btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.writer #w-clear {
+  margin-top: 8px;
+}
+
+.about {
+  margin-top: 18px;
+  color: var(--dim);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.about a {
+  color: var(--text);
+}

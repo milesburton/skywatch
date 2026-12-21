@@ -3,6 +3,14 @@ import { feature } from 'topojson-client';
 import type { GeometryCollection, Topology } from 'topojson-specification';
 import landTopo from 'world-atlas/land-50m.json';
 import {
+  buildScenario,
+  CUSTOM_ID,
+  type CustomScenario,
+  type CustomTrack,
+  decodeCustom,
+  encodeCustom,
+} from './data/custom.ts';
+import {
   decodePlaced,
   encodePlaced,
   MAX_PLACED,
@@ -29,6 +37,7 @@ import { allPassesOver, type Pass } from './sim/passes.ts';
 import { drawScene, type Trail } from './view/draw.ts';
 import { clock, trackRows, utc } from './view/summary.ts';
 import { projectionFor, type Viewport, zoomAt } from './view/viewport.ts';
+import { addPoint, mountWriter } from './writer.ts';
 
 /**
  * The page shell: holds the one piece of changing state (time, choices, view) and redraws from it.
@@ -56,6 +65,9 @@ type State = {
   /** Sensors you have placed, and the type you are about to place (null when not placing). */
   readonly placed: readonly PlacedSensor[];
   readonly placing: PlacedType | null;
+  /** The scenario you are writing, and the track being drawn on the map (null when not drawing). */
+  readonly custom: CustomScenario;
+  readonly draft: CustomTrack | null;
   readonly view: Viewport;
   readonly selected: string | null;
 };
@@ -69,7 +81,13 @@ const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
  * height, with your own sensors placed, for sharing a view.
  */
 const params = new URLSearchParams(window.location.search);
-const linked = SCENARIOS.findIndex((x) => x.id === params.get('scenario'));
+/** Your scenario sits after the built-in ones. */
+const CUSTOM_INDEX = SCENARIOS.length;
+const linkedCustom = decodeCustom(params.get('s'));
+const linked =
+  params.get('scenario') === CUSTOM_ID || (linkedCustom && !params.has('scenario'))
+    ? CUSTOM_INDEX
+    : SCENARIOS.findIndex((x) => x.id === params.get('scenario'));
 const linkedT = Number(params.get('t') ?? 0);
 const linkedAlt = ALTITUDES.find((a) => String(a.altM) === params.get('alt'))?.altM;
 
@@ -83,11 +101,16 @@ let state: State = {
   disabled: new Set(),
   placed: decodePlaced(params.get('add')),
   placing: null,
+  custom: linkedCustom ?? { title: '', brief: '', tracks: [] },
+  draft: null,
   view: { width: 800, height: 600, zoom: 1, panX: 0, panY: 0 },
   selected: null,
 };
 
-const base = (): Scenario => SCENARIOS[state.scenarioIndex] as Scenario;
+const base = (): Scenario =>
+  state.scenarioIndex === CUSTOM_INDEX
+    ? buildScenario(state.custom)
+    : (SCENARIOS[state.scenarioIndex] as Scenario);
 
 /** The scenario with switched-off sensors removed; recomputed only when the choice changes. */
 let active: {
@@ -99,7 +122,7 @@ let active: {
   readonly first: ReadonlyMap<string, FirstDetection | null>;
 } | null = null;
 const activeScenario = () => {
-  const key = `${state.scenarioIndex}|${[...state.disabled].sort().join(',')}|${encodePlaced(state.placed)}`;
+  const key = `${state.scenarioIndex}|${[...state.disabled].sort().join(',')}|${encodePlaced(state.placed)}|${state.scenarioIndex === CUSTOM_INDEX ? encodeCustom(state.custom) : ''}`;
   if (active?.key !== key) {
     const s = base();
     const { scenario, plans } = withResponses(scenarioWith(s, state.placed, state.disabled));
@@ -156,6 +179,13 @@ SCENARIOS.forEach((s, i) => {
   o.textContent = `${s.id} · ${s.title}`;
   scenarioSelect.append(o);
 });
+const customOption = document.createElement('option');
+customOption.value = String(CUSTOM_INDEX);
+scenarioSelect.append(customOption);
+const refreshCustomOption = (): void => {
+  customOption.textContent = `Yours · ${state.custom.title.trim() || 'Your scenario'}`;
+};
+refreshCustomOption();
 scenarioSelect.addEventListener('change', () => {
   set({
     scenarioIndex: Number(scenarioSelect.value),
@@ -191,7 +221,7 @@ const renderPlacing = (): void => {
       : state.placing
         ? 'Click the map to place it. Esc to stop.'
         : 'Pick a type, then click the map to place it.';
-  canvas.classList.toggle('placing', state.placing !== null);
+  canvas.classList.toggle('placing', state.placing !== null || state.draft !== null);
   const sensors = placedSensors(state.placed);
   placedList.replaceChildren(
     ...state.placed.map((p, i) => {
@@ -215,13 +245,58 @@ const setPlaced = (placed: readonly PlacedSensor[]): void => {
   // Placed sensors are numbered by position, so forget which of them were switched off.
   const disabled = new Set([...state.disabled].filter((id) => !id.startsWith('yours-')));
   set({ placed, placing: placed.length >= MAX_PLACED ? null : state.placing, disabled });
-  const url = new URL(window.location.href);
-  if (placed.length > 0) url.searchParams.set('add', encodePlaced(placed));
-  else url.searchParams.delete('add');
-  window.history.replaceState(null, '', url);
+  syncAddress();
   renderPlacing();
   loadScenario();
 };
+
+/** Keeps the address in step with your sensors and scenario, so the view can be shared as it is. */
+const syncAddress = (): void => {
+  const url = new URL(window.location.href);
+  const keep = (key: string, value: string | null): void => {
+    if (value) url.searchParams.set(key, value);
+    else url.searchParams.delete(key);
+  };
+  keep('add', state.placed.length > 0 ? encodePlaced(state.placed) : null);
+  const c = state.custom;
+  const written = c.tracks.length > 0 || c.title !== '' || c.brief !== '';
+  keep('s', written ? encodeCustom(c) : null);
+  if (state.scenarioIndex === CUSTOM_INDEX) keep('scenario', CUSTOM_ID);
+  window.history.replaceState(null, '', url);
+};
+
+/** Changes your scenario and switches to it, from the start. */
+const setCustom = (custom: CustomScenario): void => {
+  const switching = state.scenarioIndex !== CUSTOM_INDEX;
+  set({
+    custom,
+    scenarioIndex: CUSTOM_INDEX,
+    t: 0,
+    playing: true,
+    selected: null,
+    ...(switching ? { disabled: new Set<string>() } : {}),
+  });
+  scenarioSelect.value = String(CUSTOM_INDEX);
+  refreshCustomOption();
+  syncAddress();
+  loadScenario();
+  writer.render();
+};
+
+/** Starts, extends or stops the track being drawn. Drawing pauses time so the map holds still. */
+const setDraft = (draft: CustomTrack | null): void => {
+  set(draft ? { draft, placing: null, playing: false } : { draft: null });
+  canvas.classList.toggle('placing', draft !== null || state.placing !== null);
+  renderPlacing();
+  writer.render();
+};
+
+const writer = mountWriter({
+  custom: () => state.custom,
+  draft: () => state.draft,
+  setCustom,
+  setDraft,
+});
 
 const sensorList = $<HTMLUListElement>('sensors');
 const loadScenario = (): void => {
@@ -279,14 +354,26 @@ canvas.addEventListener('pointerdown', (e) => {
 // A click that does not move places a sensor, when one is chosen; a drag still pans.
 canvas.addEventListener('pointerup', (e) => {
   const moved = drag ? Math.hypot(e.clientX - drag.x, e.clientY - drag.y) : Infinity;
-  if (state.placing === null || moved > 4 || state.placed.length >= MAX_PLACED) return;
+  if (moved > 4) return;
   const r = canvas.getBoundingClientRect();
   const at = projectionFor(state.view, base().bounds).invert?.([e.clientX - r.left, e.clientY - r.top]);
   if (!at) return;
+  // Drawing a track takes the click first; otherwise it places a sensor, if one is chosen.
+  if (state.draft) {
+    const { draft, finished } = addPoint(state.draft, [at[0], at[1]]);
+    if (finished) {
+      set({ draft: null });
+      setCustom({ ...state.custom, tracks: [...state.custom.tracks, draft] });
+    } else setDraft(draft);
+    return;
+  }
+  if (state.placing === null || state.placed.length >= MAX_PLACED) return;
   setPlaced([...state.placed, { type: state.placing, lon: at[0], lat: at[1] }]);
 });
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && state.placing !== null) {
+  if (e.key !== 'Escape') return;
+  if (state.draft) setDraft(null);
+  else if (state.placing !== null) {
     set({ placing: null });
     renderPlacing();
   }
@@ -411,6 +498,7 @@ const draw = (now: number): void => {
       swaths: swathsFor(scenario, state.t),
       passes,
       plans,
+      draft: state.draft?.points ?? [],
       headings: new Map(scenario.vehicles.map((v) => [v.id, headingAt(v, state.t, epochMs)])),
       firstSeen: first,
       detections: log,
@@ -454,5 +542,6 @@ const tick = (now: number): void => {
 scenarioSelect.value = String(state.scenarioIndex);
 loadScenario();
 renderPlacing();
+writer.render();
 resize();
 requestAnimationFrame(tick);

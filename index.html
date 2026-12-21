@@ -38,8 +38,29 @@
           <p class="hint" id="place-hint"></p>
           <ul class="sensors placed" id="placed"></ul>
         </fieldset>
+        <details class="field writer">
+          <summary>Write a scenario</summary>
+          <label class="sub">Title <input id="w-title" type="text" placeholder="Your scenario" /></label>
+          <label class="sub">Brief <textarea id="w-brief" rows="2" placeholder="What should it teach?"></textarea></label>
+          <label class="sub">Track type <select id="w-type"></select></label>
+          <label class="sub">Who it is <select id="w-aff"></select></label>
+          <div class="pair">
+            <label class="sub">Height <select id="w-alt"></select></label>
+            <label class="sub">Speed, km/h <input id="w-speed" type="number" step="10" /></label>
+          </div>
+          <div class="segmented">
+            <button type="button" id="w-add">Add track</button>
+            <button type="button" id="w-done">Finish track</button>
+            <button type="button" id="w-cancel">Cancel</button>
+          </div>
+          <p class="hint" id="w-hint"></p>
+          <ul class="sensors placed" id="w-tracks"></ul>
+          <button type="button" class="btn" id="w-clear">Clear scenario</button>
+        </details>
         <h2>Tracks</h2>
         <ul class="tracks" id="tracks"></ul>
+        <p class="about">An educational simulation; everything in it is notional or approximate.
+          <a href="https://github.com/milesburton/skywatch">Source and docs</a></p>
       </aside>
       <section class="timeline" aria-label="Time controls">
         <button type="button" id="play" class="btn">Pause</button>
