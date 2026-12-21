@@ -251,23 +251,28 @@ const sensorMark = (ctx: Ctx, s: Scene, sensor: Sensor, at: Position): readonly 
   const xy = s.projection([at.lon, at.lat]);
   if (!xy) return [];
   const r = sensor.kind === 'early-warning' ? 9 : 6;
+  // Your own sensors are filled, and their labels always kept, so they stand out from the built-in ones.
+  const yours = sensor.id.startsWith('yours-');
   diamond(ctx, xy[0], xy[1], r);
   ctx.strokeStyle = THEME.red;
   ctx.lineWidth = 1.5;
+  if (yours) {
+    ctx.fillStyle = THEME.red;
+    ctx.fill();
+  }
   ctx.stroke();
-  return [
-    mapLabel(ctx, {
-      text: sensor.name.toUpperCase(),
-      x: xy[0],
-      y: xy[1],
-      gap: r + 5,
-      colour: 'rgba(224, 82, 76, 0.85)',
-      boxed: false,
-      seen: true,
-      filled: false,
-      priority: sensor.kind === 'early-warning' ? 2 : 3,
-    }),
-  ];
+  const label = mapLabel(ctx, {
+    text: sensor.name.toUpperCase(),
+    x: xy[0],
+    y: xy[1],
+    gap: r + 5,
+    colour: 'rgba(224, 82, 76, 0.85)',
+    boxed: false,
+    seen: true,
+    filled: false,
+    priority: yours ? 0 : sensor.kind === 'early-warning' ? 2 : 3,
+  });
+  return [yours ? { ...label, optional: false, colour: THEME.red } : label];
 };
 
 const projectedTrail = (

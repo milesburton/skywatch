@@ -10,15 +10,38 @@ description: The controls, what the symbols mean, and how to share a view.
   tracks are always judged at their own height; this only changes what the rings show.
 - **Sensors**: switch individual sensors off to see what each one contributes. First-seen and
   warning times are worked out again straight away.
+- **Your sensors**: place your own radars; see below.
 - **Timeline**: play or pause, choose a speed (1× to 60×), or drag to any moment.
 - **Map**: scroll to zoom, drag to pan.
 - **Tracks**: click one to bring its label forward on the map and chart its altitude.
+
+## Placing your own sensors
+
+Under **Your sensors**, pick a type, then click the map to place it (a drag still pans; Esc stops
+placing). You can place up to eight, anywhere, including at sea. Each joins every scenario until you
+remove it, and everything is worked out again at once: coverage, who sees what, first-seen and
+warning times, and when fighters set off.
+
+| Type | Height | Range | Sees |
+|---|---|---|---|
+| Coastal radar | 30 m mast | 400 km | Aircraft, missiles and ships |
+| Hilltop radar | 300 m | 400 km | Aircraft, missiles and ships |
+| Space-watching radar | 100 m | 4,800 km | Objects in space only |
+
+These use the same round figures as the built-in radars. Your radars are drawn as filled diamonds
+and appear in the **Sensors** list, where they can be switched off like any other.
+
+Try scenario 02 with the airborne radar switched off: the low track is first seen at T+22:25. A
+coastal radar placed at sea east of Shetland (about 60.3° N, 1.5° E) brings that to T+10:30, and a
+hilltop-height one at the same spot to T+07:10. Height matters because of the
+[radar horizon](/concepts/radar-horizon/).
 
 ## Symbols
 
 | Symbol | Meaning |
 |---|---|
 | Red diamond | A ground radar; the larger one is the space-watching early warning radar |
+| Filled red diamond | A radar you placed |
 | Dashed red ring, faint fill | A radar's coverage for the chosen target height |
 | Arrowhead | An aircraft or missile, pointing where it is going |
 | Square | A ship; filled centre for a warship |
@@ -59,5 +82,7 @@ scenario 05 (see [Fighter reaction time](/concepts/reaction/)).
 
 The address can open a scenario at a moment and coverage height:
 `?scenario=02&t=1500&alt=30` opens scenario 02, paused 25 minutes in, with coverage for a 30 m
-target. Without `t` the scenario plays from the start.
+target. Without `t` the scenario plays from the start. Your sensors are kept in the address as
+`add=h:1.50,60.30;m:-6.20,58.60` (`m` coastal, `h` hilltop, `s` space-watching, then latitude and
+longitude and latitude), so copying the address shares them.
 `alt` takes 30, 300, 3000 or 10000.

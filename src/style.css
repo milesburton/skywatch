@@ -293,3 +293,41 @@ summary:focus-visible {
   background: #1d0f0f;
   color: var(--red);
 }
+
+.segmented.stacked {
+  flex-direction: column;
+  align-items: stretch;
+}
+.segmented.stacked button {
+  text-align: left;
+}
+.segmented.stacked button + button {
+  border-left: 1px solid var(--line);
+  border-top: 0;
+}
+.hint {
+  margin: 6px 0 4px;
+  color: var(--dim);
+  font-size: 11px;
+}
+.sensors.placed li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+.sensors.placed .remove {
+  font: inherit;
+  font-size: 10px;
+  color: var(--dim);
+  background: none;
+  border: 1px solid var(--line);
+  padding: 1px 6px;
+  cursor: pointer;
+}
+.sensors.placed .remove:hover {
+  color: #e4e7eb;
+}
+canvas.placing {
+  cursor: crosshair;
+}

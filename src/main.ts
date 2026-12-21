@@ -2,6 +2,16 @@ import type { GeoPermissibleObjects } from 'd3-geo';
 import { feature } from 'topojson-client';
 import type { GeometryCollection, Topology } from 'topojson-specification';
 import landTopo from 'world-atlas/land-50m.json';
+import {
+  decodePlaced,
+  encodePlaced,
+  MAX_PLACED,
+  PLACED_TYPES,
+  type PlacedSensor,
+  type PlacedType,
+  placedSensors,
+  scenarioWith,
+} from './data/placed.ts';
 import { SCENARIOS } from './data/scenarios.ts';
 import {
   type DetectionLog,
@@ -43,6 +53,9 @@ type State = {
   readonly speed: number;
   readonly coverageAltM: number;
   readonly disabled: ReadonlySet<string>;
+  /** Sensors you have placed, and the type you are about to place (null when not placing). */
+  readonly placed: readonly PlacedSensor[];
+  readonly placing: PlacedType | null;
   readonly view: Viewport;
   readonly selected: string | null;
 };
@@ -51,7 +64,10 @@ const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) 
 const canvas = $<HTMLCanvasElement>('map');
 const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
 
-/** ?scenario=02&t=600&alt=30 opens a scenario, paused at a moment, at a coverage height, for sharing a view. */
+/**
+ * ?scenario=02&t=600&alt=30&add=h:1.50,60.30 opens a scenario, paused at a moment, at a coverage
+ * height, with your own sensors placed, for sharing a view.
+ */
 const params = new URLSearchParams(window.location.search);
 const linked = SCENARIOS.findIndex((x) => x.id === params.get('scenario'));
 const linkedT = Number(params.get('t') ?? 0);
@@ -65,6 +81,8 @@ let state: State = {
   speed: 30,
   coverageAltM: linkedAlt ?? 10000,
   disabled: new Set(),
+  placed: decodePlaced(params.get('add')),
+  placing: null,
   view: { width: 800, height: 600, zoom: 1, panX: 0, panY: 0 },
   selected: null,
 };
@@ -81,13 +99,10 @@ let active: {
   readonly first: ReadonlyMap<string, FirstDetection | null>;
 } | null = null;
 const activeScenario = () => {
-  const key = `${state.scenarioIndex}|${[...state.disabled].sort().join(',')}`;
+  const key = `${state.scenarioIndex}|${[...state.disabled].sort().join(',')}|${encodePlaced(state.placed)}`;
   if (active?.key !== key) {
     const s = base();
-    const { scenario, plans } = withResponses({
-      ...s,
-      sensors: s.sensors.filter((x) => !state.disabled.has(x.id)),
-    });
+    const { scenario, plans } = withResponses(scenarioWith(s, state.placed, state.disabled));
     const log = detectionLog(scenario);
     const o = scenario.objective;
     const passes = o ? allPassesOver(scenario, [o.lon, o.lat]) : [];
@@ -152,6 +167,62 @@ scenarioSelect.addEventListener('change', () => {
   loadScenario();
 });
 
+/** Your sensors: the type buttons, the hint and the list, with a remove button each. */
+const placeTypes = $<HTMLDivElement>('place-types');
+const placedList = $<HTMLUListElement>('placed');
+const renderPlacing = (): void => {
+  placeTypes.replaceChildren(
+    ...(Object.keys(PLACED_TYPES) as PlacedType[]).map((type) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = PLACED_TYPES[type].label;
+      b.setAttribute('aria-pressed', String(state.placing === type));
+      b.disabled = state.placed.length >= MAX_PLACED;
+      b.addEventListener('click', () => {
+        set({ placing: state.placing === type ? null : type });
+        renderPlacing();
+      });
+      return b;
+    }),
+  );
+  $('place-hint').textContent =
+    state.placed.length >= MAX_PLACED
+      ? `At most ${MAX_PLACED}. Remove one to place another.`
+      : state.placing
+        ? 'Click the map to place it. Esc to stop.'
+        : 'Pick a type, then click the map to place it.';
+  canvas.classList.toggle('placing', state.placing !== null);
+  const sensors = placedSensors(state.placed);
+  placedList.replaceChildren(
+    ...state.placed.map((p, i) => {
+      const li = document.createElement('li');
+      const name = document.createElement('span');
+      name.textContent = `${sensors[i]?.name ?? ''} · ${p.lat.toFixed(2)}°, ${p.lon.toFixed(2)}°`;
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'remove';
+      remove.textContent = 'Remove';
+      remove.setAttribute('aria-label', `Remove ${sensors[i]?.name ?? 'sensor'}`);
+      remove.addEventListener('click', () => setPlaced(state.placed.filter((_, j) => j !== i)));
+      li.append(name, remove);
+      return li;
+    }),
+  );
+};
+
+/** Changes your sensors, and keeps the address in step so the view can be shared. */
+const setPlaced = (placed: readonly PlacedSensor[]): void => {
+  // Placed sensors are numbered by position, so forget which of them were switched off.
+  const disabled = new Set([...state.disabled].filter((id) => !id.startsWith('yours-')));
+  set({ placed, placing: placed.length >= MAX_PLACED ? null : state.placing, disabled });
+  const url = new URL(window.location.href);
+  if (placed.length > 0) url.searchParams.set('add', encodePlaced(placed));
+  else url.searchParams.delete('add');
+  window.history.replaceState(null, '', url);
+  renderPlacing();
+  loadScenario();
+};
+
 const sensorList = $<HTMLUListElement>('sensors');
 const loadScenario = (): void => {
   const s = base();
@@ -161,7 +232,7 @@ const loadScenario = (): void => {
   const scrub = $<HTMLInputElement>('scrub');
   scrub.max = String(s.durationS);
   sensorList.replaceChildren(
-    ...s.sensors.map((sensor) => {
+    ...[...s.sensors, ...placedSensors(state.placed)].map((sensor) => {
       const li = document.createElement('li');
       const label = document.createElement('label');
       const box = document.createElement('input');
@@ -204,6 +275,21 @@ let drag: { readonly x: number; readonly y: number; readonly panX: number; reado
 canvas.addEventListener('pointerdown', (e) => {
   canvas.setPointerCapture(e.pointerId);
   drag = { x: e.clientX, y: e.clientY, panX: state.view.panX, panY: state.view.panY };
+});
+// A click that does not move places a sensor, when one is chosen; a drag still pans.
+canvas.addEventListener('pointerup', (e) => {
+  const moved = drag ? Math.hypot(e.clientX - drag.x, e.clientY - drag.y) : Infinity;
+  if (state.placing === null || moved > 4 || state.placed.length >= MAX_PLACED) return;
+  const r = canvas.getBoundingClientRect();
+  const at = projectionFor(state.view, base().bounds).invert?.([e.clientX - r.left, e.clientY - r.top]);
+  if (!at) return;
+  setPlaced([...state.placed, { type: state.placing, lon: at[0], lat: at[1] }]);
+});
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && state.placing !== null) {
+    set({ placing: null });
+    renderPlacing();
+  }
 });
 canvas.addEventListener('pointermove', (e) => {
   if (drag)
@@ -367,5 +453,6 @@ const tick = (now: number): void => {
 
 scenarioSelect.value = String(state.scenarioIndex);
 loadScenario();
+renderPlacing();
 resize();
 requestAnimationFrame(tick);

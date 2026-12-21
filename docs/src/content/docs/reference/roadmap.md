@@ -35,6 +35,14 @@ description: What is done and what comes next.
 - Scenario 05 (quick reaction), with tests that the patrol arrives well before the scrambled fighter
   and that losing the northern radar delays everything.
 
+## Milestone 5: your own sensors (done)
+
+- Place coastal, hilltop and space-watching radars by clicking the map; up to eight.
+- Everything recalculates: coverage, detections, warning times and fighter reactions.
+- Kept in the address, so a set-up can be shared.
+- Tests that placed sensors join the scenario and that position and height change when a low track
+  is seen.
+
 ## Later
 
-- Placing your own sensors and launching your own scenarios.
+- Writing your own scenarios in the browser.

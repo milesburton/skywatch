@@ -49,6 +49,11 @@ countries' cover overlaps the UK's; they are not where real radars are.
 | Delay to set off | 10 min from base, 1 min from patrol | Notional |
 | Transit speed | 1,100 km/h | Notional round figure |
 
+## Sensors you place
+
+Coastal and hilltop radars use the same 400 km round figure as the Remote Radar Heads; the
+space-watching type uses Fylingdales' 4,800 km. They are yours, not anyone's real sites.
+
 ## Map and orbits
 
 - Coastlines: [Natural Earth](https://www.naturalearthdata.com/) 1:50m (public domain), via the

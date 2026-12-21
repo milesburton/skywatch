@@ -18,6 +18,7 @@ src/
     engine.ts    where everything is at time t, who sees whom, the detection log
     model.ts     the types: vehicles, sensors, scenarios
   data/        sensors, scenarios and the TLE snapshot
+    placed.ts    sensors you place: types, the link format, adding them to a scenario
   view/        drawing and panel text
     viewport.ts  Mercator framing, zoom and pan (d3-geo)
     draw.ts      draws one frame onto the canvas
