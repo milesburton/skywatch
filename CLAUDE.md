@@ -10,4 +10,4 @@ TypeScript + canvas, no server. Docs (Starlight) in `docs/`.
   notional continental sites, invented scenarios. No real events, no performance data.
 - Every scenario should teach one thing and have a test that checks it.
 - Explanations go in `docs/`, code comments stay short.
-- Repo is private until Miles says otherwise.
+- Repo is private until Miles says otherwise. Hosted LAN only (skywatch.home.arpa); deploy with `npm run deploy`.

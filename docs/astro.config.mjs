@@ -24,6 +24,7 @@ export default defineConfig({
             { label: 'Using Skywatch', slug: 'guides/using' },
             { label: 'Writing a scenario', slug: 'guides/scenarios' },
             { label: 'Developing', slug: 'guides/developing' },
+            { label: 'Hosting', slug: 'guides/hosting' },
           ],
         },
         {

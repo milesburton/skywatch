@@ -1,0 +1,26 @@
+[Unit]
+Description=Skywatch static site (skywatch.home.arpa)
+After=network.target
+
+[Service]
+Type=simple
+User=miles
+WorkingDirectory=/home/miles/skywatch
+ExecStart=/usr/bin/node deploy/serve.ts
+Restart=on-failure
+RestartSec=2
+Environment=HOST=127.0.0.1
+Environment=PORT=8790
+Environment=STATIC_DIR=/home/miles/skywatch/dist
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+MemoryMax=128M
+
+[Install]
+WantedBy=multi-user.target

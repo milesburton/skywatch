@@ -4,6 +4,8 @@ An educational simulation of how radar and other sensors watch the skies, seas a
 UK and western Europe. A Mercator map shows radar coverage, aircraft, ships and real satellites, and
 when each one is first seen.
 
+**Live (LAN):** https://skywatch.home.arpa
+
 **Status:** milestone 1 done: map, ground, naval and airborne radars, scripted traffic, live-orbit
 satellites, two scenarios. Next: ballistic missiles and space-based early warning. Private until
 refined.
