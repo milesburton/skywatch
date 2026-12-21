@@ -1,0 +1,42 @@
+---
+title: Architecture
+description: How the code is laid out and how a frame is produced.
+---
+
+A static web app: Vite, TypeScript, a 2D canvas, and no server.
+
+```
+src/
+  sim/         the simulation: pure functions, no DOM
+    geo.ts       great-circle distance, bearing, interpolation
+    radar.ts     radar horizon, detection range, which domains a sensor sees
+    orbit.ts     TLE parsing and satellite positions (SGP4 via satellite.js)
+    route.ts     timed routes and racetracks from places and speeds
+    engine.ts    where everything is at time t, who sees whom, first detections
+    model.ts     the types: vehicles, sensors, scenarios
+  data/        sensors, scenarios and the TLE snapshot
+  view/        drawing and panel text
+    viewport.ts  Mercator framing, zoom and pan (d3-geo)
+    draw.ts      draws one frame onto the canvas
+    labels.ts    places labels so they do not overlap
+    summary.ts   the track list's wording
+    theme.ts     colours and fonts
+  main.ts      the page shell: state, controls, animation loop
+```
+
+## A frame
+
+1. `main.ts` advances time by the elapsed real time times the speed.
+2. `frameAt(scenario, t)` places every vehicle and sensor, and works out which sensors see each
+   vehicle (`canDetect`: domain, then distance within the detection range).
+3. `drawScene` draws sea and grid, land (Natural Earth 1:50m via `world-atlas`), coverage (filled as
+   one shape so overlaps do not stack), sensors, the objective, trails, tracks and placed labels.
+4. The track list is rebuilt only when its text changes.
+
+`firstDetections` samples the whole scenario every 5 seconds once, when the scenario or the set of
+active sensors changes, to give first-seen and warning times.
+
+## Coordinates
+
+Everything in `sim/` uses longitude and latitude in degrees and altitude in metres on a spherical
+Earth (radius 6,371 km). Only `view/` projects to the screen. See [The Mercator map](/concepts/mercator/).

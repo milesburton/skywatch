@@ -1,0 +1,375 @@
+import { type GeoPermissibleObjects, type GeoProjection, geoCircle, geoPath } from 'd3-geo';
+import type { FirstDetection, Frame } from '../sim/engine.ts';
+import { kmToArcDeg, type Position } from '../sim/geo.ts';
+import type { Affiliation, Scenario, Sensor, Vehicle } from '../sim/model.ts';
+import { detectionRangeKm } from '../sim/radar.ts';
+import { type Label, placeLabels as place } from './labels.ts';
+import { font, THEME } from './theme.ts';
+
+/** Draws one frame of the map. Takes everything it needs and keeps nothing between calls. */
+
+export type Trail = readonly Position[];
+
+export type Scene = {
+  readonly width: number;
+  readonly height: number;
+  readonly projection: GeoProjection;
+  readonly land: GeoPermissibleObjects;
+  readonly scenario: Scenario;
+  readonly frame: Frame;
+  readonly trails: ReadonlyMap<string, Trail>;
+  readonly headings: ReadonlyMap<string, number | null>;
+  readonly firstSeen: ReadonlyMap<string, FirstDetection | null>;
+  /** Coverage rings are drawn against a target flying at this height. */
+  readonly coverageAltM: number;
+  /** Radar sweep angle in degrees; purely decoration. */
+  readonly sweep: number;
+  readonly selected: string | null;
+};
+
+type Ctx = CanvasRenderingContext2D;
+
+const colourOf = (a: Affiliation): string =>
+  a === 'unknown' ? THEME.unknown : a === 'friendly' ? THEME.friendly : THEME.civil;
+
+const text = (ctx: Ctx, s: string, x: number, y: number, colour: string, px = 11, spacing = 2): void => {
+  ctx.font = font(px);
+  ctx.letterSpacing = `${spacing}px`;
+  ctx.fillStyle = colour;
+  ctx.fillText(s, x, y);
+};
+
+const grid = (ctx: Ctx, w: number, h: number): void => {
+  ctx.strokeStyle = THEME.grid;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = 0.5; x < w; x += 64) {
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, h);
+  }
+  for (let y = 0.5; y < h; y += 64) {
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+  }
+  ctx.stroke();
+};
+
+const SEA_LABELS: readonly (readonly [string, number, number])[] = [
+  ['NORTH SEA', 2.5, 55.6],
+  ['NORWEGIAN SEA', 2, 63.5],
+  ['ATLANTIC OCEAN', -14, 53],
+  ['IRISH SEA', -5.3, 53.9],
+  ['ENGLISH CHANNEL', -2.8, 50.1],
+  ['BAY OF BISCAY', -6, 46.2],
+  ['UNITED KINGDOM', -2.6, 52.6],
+  ['IRELAND', -8.6, 52.9],
+  ['FRANCE', 1.5, 47.6],
+  ['NORWAY', 8.2, 61.2],
+];
+
+const placeLabels = (ctx: Ctx, p: GeoProjection): void => {
+  ctx.textAlign = 'center';
+  SEA_LABELS.forEach(([name, lon, lat]) => {
+    const xy = p([lon, lat]);
+    if (xy) text(ctx, name, xy[0], xy[1], THEME.labelDim, 11, 3);
+  });
+  ctx.textAlign = 'left';
+};
+
+const circleOf = (lon: number, lat: number, km: number) =>
+  geoCircle().center([lon, lat]).radius(kmToArcDeg(km)).precision(2)();
+
+const ring = (p: GeoProjection, ctx: Ctx, lon: number, lat: number, km: number): void => {
+  ctx.beginPath();
+  geoPath(p, ctx)(circleOf(lon, lat, km));
+};
+
+/** The sweep: a fading wedge turning inside the coverage. Decoration only. */
+const sweep = (ctx: Ctx, s: Scene, sensor: Sensor, at: Position, km: number): void => {
+  const p = s.projection;
+  const centre = p([at.lon, at.lat]);
+  const edge = p([at.lon, at.lat + kmToArcDeg(km)]);
+  const r = centre && edge ? Math.abs(centre[1] - edge[1]) : 0;
+  if (!centre || r < 6) return;
+  const a = ((s.sweep + sensor.id.length * 47) * Math.PI) / 180;
+  const g = ctx.createRadialGradient(centre[0], centre[1], 0, centre[0], centre[1], r);
+  g.addColorStop(0, THEME.redSweep);
+  g.addColorStop(1, 'rgba(224, 82, 76, 0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(centre[0], centre[1]);
+  ctx.arc(centre[0], centre[1], r, a - 0.45, a);
+  ctx.closePath();
+  ctx.fill();
+};
+
+/**
+ * Coverage for every radar, filled as one shape so overlaps do not pile up into solid red, then each
+ * edge dashed and a faint sweep on top.
+ */
+const coverageLayer = (ctx: Ctx, s: Scene): void => {
+  const p = s.projection;
+  const path = geoPath(p, ctx);
+  const rings = s.frame.sensors
+    .filter(({ sensor }) => sensor.kind !== 'early-warning')
+    .map(({ sensor, position }) => ({
+      sensor,
+      at: position,
+      km: detectionRangeKm(sensor.spec, position.altM, s.coverageAltM),
+    }));
+  ctx.beginPath();
+  for (const r of rings) path(circleOf(r.at.lon, r.at.lat, r.km));
+  ctx.fillStyle = THEME.redFill;
+  ctx.fill('nonzero');
+  ctx.setLineDash([5, 5]);
+  ctx.strokeStyle = 'rgba(224, 82, 76, 0.4)';
+  ctx.lineWidth = 1;
+  for (const r of rings) {
+    ring(p, ctx, r.at.lon, r.at.lat, r.km);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  for (const r of rings) sweep(ctx, s, r.sensor, r.at, r.km);
+  for (const { sensor, position } of s.frame.sensors) {
+    if (sensor.kind !== 'early-warning') continue;
+    // Space-watching radars reach thousands of kilometres: an outline only, or it would cover the map.
+    ring(p, ctx, position.lon, position.lat, sensor.spec.rangeKm);
+    ctx.setLineDash([2, 6]);
+    ctx.strokeStyle = 'rgba(224, 82, 76, 0.5)';
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+};
+
+/** What a map label looks like; where it goes is decided by labels.ts. */
+type MapLabel = Label & {
+  readonly colour: string;
+  readonly boxed: boolean;
+  readonly seen: boolean;
+  readonly filled: boolean;
+};
+
+const mapLabel = (ctx: Ctx, base: Omit<MapLabel, 'w' | 'h' | 'optional'>): MapLabel => {
+  ctx.font = base.boxed ? font(10, 600) : font(9);
+  ctx.letterSpacing = '1px';
+  const w = ctx.measureText(base.text).width + (base.boxed ? 12 : 2);
+  return { ...base, w, h: base.boxed ? 18 : 12, optional: !base.boxed };
+};
+
+const drawLabel = (
+  ctx: Ctx,
+  l: MapLabel & { readonly box: { x: number; y: number; w: number; h: number } },
+): void => {
+  const { x, y, w, h } = l.box;
+  ctx.letterSpacing = '1px';
+  if (!l.boxed) {
+    ctx.font = font(9);
+    ctx.fillStyle = l.colour;
+    ctx.fillText(l.text, x, y + 9);
+    return;
+  }
+  ctx.font = font(10, 600);
+  ctx.fillStyle = l.filled ? 'rgba(11, 13, 16, 0.92)' : 'rgba(11, 13, 16, 0.72)';
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = l.colour;
+  ctx.globalAlpha = l.seen ? 1 : 0.55;
+  ctx.setLineDash(l.seen ? [] : [3, 3]);
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  ctx.setLineDash([]);
+  ctx.fillStyle = l.colour;
+  ctx.fillText(l.text, x + 6, y + 13);
+  ctx.globalAlpha = 1;
+};
+
+const diamond = (ctx: Ctx, x: number, y: number, r: number): void => {
+  ctx.beginPath();
+  ctx.moveTo(x, y - r);
+  ctx.lineTo(x + r, y);
+  ctx.lineTo(x, y + r);
+  ctx.lineTo(x - r, y);
+  ctx.closePath();
+};
+
+const sensorMark = (ctx: Ctx, s: Scene, sensor: Sensor, at: Position): readonly MapLabel[] => {
+  if (sensor.mount.type === 'vehicle') return []; // drawn with its vehicle
+  const xy = s.projection([at.lon, at.lat]);
+  if (!xy) return [];
+  const r = sensor.kind === 'early-warning' ? 9 : 6;
+  diamond(ctx, xy[0], xy[1], r);
+  ctx.strokeStyle = THEME.red;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  return [
+    mapLabel(ctx, {
+      text: sensor.name.toUpperCase(),
+      x: xy[0],
+      y: xy[1],
+      gap: r + 5,
+      colour: 'rgba(224, 82, 76, 0.85)',
+      boxed: false,
+      seen: true,
+      filled: false,
+      priority: sensor.kind === 'early-warning' ? 2 : 3,
+    }),
+  ];
+};
+
+const projectedTrail = (
+  p: GeoProjection,
+  trail: Trail,
+  width: number,
+): readonly (readonly [number, number] | null)[] =>
+  trail.map((pos, i) => {
+    const xy = p([pos.lon, pos.lat]);
+    const prev = i > 0 ? trail[i - 1] : undefined;
+    // A satellite crossing the date line jumps across the map; break the line there.
+    const jump = prev && Math.abs(prev.lon - pos.lon) > 180;
+    return xy && !jump && Number.isFinite(xy[0]) && Math.abs(xy[0]) < width * 4 ? xy : null;
+  });
+
+const trailLine = (ctx: Ctx, s: Scene, v: Vehicle, trail: Trail): void => {
+  const pts = projectedTrail(s.projection, trail, s.width);
+  ctx.strokeStyle = colourOf(v.affiliation);
+  ctx.lineWidth = v.kind === 'satellite' ? 1 : 1.4;
+  if (v.kind === 'satellite') ctx.setLineDash([3, 5]);
+  pts.forEach((pt, i) => {
+    const prev = pts[i - 1];
+    if (!pt || !prev) return;
+    ctx.globalAlpha = 0.15 + 0.7 * (i / pts.length);
+    ctx.beginPath();
+    ctx.moveTo(prev[0], prev[1]);
+    ctx.lineTo(pt[0], pt[1]);
+    ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+  ctx.setLineDash([]);
+};
+
+const arrowhead = (ctx: Ctx, x: number, y: number, headingDeg: number, size: number): void => {
+  const a = ((headingDeg - 90) * Math.PI) / 180;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(a);
+  ctx.beginPath();
+  ctx.moveTo(size, 0);
+  ctx.lineTo(-size * 0.7, -size * 0.6);
+  ctx.lineTo(-size * 0.35, 0);
+  ctx.lineTo(-size * 0.7, size * 0.6);
+  ctx.closePath();
+  ctx.restore();
+};
+
+const contactMark = (
+  ctx: Ctx,
+  s: Scene,
+  v: Vehicle,
+  pos: Position,
+  seenBy: readonly string[],
+): readonly MapLabel[] => {
+  const xy = s.projection([pos.lon, pos.lat]);
+  if (!xy || xy[0] < -50 || xy[1] < -50 || xy[0] > s.width + 50 || xy[1] > s.height + 50) return [];
+  const [x, y] = xy;
+  const colour = colourOf(v.affiliation);
+  const seen = seenBy.length > 0;
+  const heading = s.headings.get(v.id) ?? null;
+  ctx.strokeStyle = colour;
+  ctx.fillStyle = colour;
+  ctx.lineWidth = 1.4;
+  if (v.kind === 'satellite') {
+    ctx.setLineDash([2, 2]);
+    diamond(ctx, x, y, 7);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  } else if (v.kind === 'ship' || v.kind === 'warship') {
+    ctx.strokeRect(x - 4.5, y - 4.5, 9, 9);
+    if (v.kind === 'warship') ctx.fillRect(x - 2, y - 2, 4, 4);
+  } else {
+    arrowhead(ctx, x, y, heading ?? 0, v.kind === 'cruise-missile' || v.kind === 'drone' ? 6 : 8);
+    ctx.fill();
+  }
+  if (seen && v.kind !== 'satellite') {
+    ctx.strokeStyle = 'rgba(224, 82, 76, 0.9)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x - 10.5, y - 10.5, 21, 21);
+  }
+  const alt =
+    pos.altM >= 100_000
+      ? `${Math.round(pos.altM / 1000).toLocaleString('en-GB')} KM`
+      : `${Math.round(pos.altM).toLocaleString('en-GB')} M`;
+  const label =
+    v.kind === 'satellite' ? `${v.callsign} · ${alt}` : `${v.callsign} · ${alt}${seen ? '' : ' · UNSEEN'}`;
+  return [
+    mapLabel(ctx, {
+      text: label,
+      x,
+      y,
+      gap: 14,
+      colour,
+      boxed: true,
+      seen: seen || v.kind === 'satellite',
+      filled: s.selected === v.id,
+      priority: s.selected === v.id ? -1 : v.affiliation === 'unknown' ? 0 : 1,
+    }),
+  ];
+};
+
+const objective = (ctx: Ctx, s: Scene): readonly MapLabel[] => {
+  const o = s.scenario.objective;
+  const xy = o ? s.projection([o.lon, o.lat]) : null;
+  if (!o || !xy) return [];
+  const [x, y] = xy;
+  ctx.strokeStyle = THEME.unknown;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x, y, 16, 0, Math.PI * 2);
+  ctx.moveTo(x - 26, y);
+  ctx.lineTo(x - 8, y);
+  ctx.moveTo(x + 8, y);
+  ctx.lineTo(x + 26, y);
+  ctx.moveTo(x, y - 26);
+  ctx.lineTo(x, y - 8);
+  ctx.moveTo(x, y + 8);
+  ctx.lineTo(x, y + 26);
+  ctx.stroke();
+  ctx.fillStyle = THEME.unknown;
+  ctx.beginPath();
+  ctx.arc(x, y, 3, 0, Math.PI * 2);
+  ctx.fill();
+  return [
+    {
+      ...mapLabel(ctx, {
+        text: o.label,
+        x,
+        y,
+        gap: 32,
+        colour: THEME.unknown,
+        boxed: false,
+        seen: true,
+        filled: false,
+        priority: -2,
+      }),
+      optional: false,
+    },
+  ];
+};
+
+export const drawScene = (ctx: Ctx, s: Scene): void => {
+  ctx.fillStyle = THEME.sea;
+  ctx.fillRect(0, 0, s.width, s.height);
+  grid(ctx, s.width, s.height);
+  ctx.beginPath();
+  geoPath(s.projection, ctx)(s.land);
+  ctx.fillStyle = THEME.land;
+  ctx.fill();
+  ctx.strokeStyle = THEME.coast;
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+  placeLabels(ctx, s.projection);
+  coverageLayer(ctx, s);
+  const sites = s.frame.sensors.flatMap(({ sensor, position }) => sensorMark(ctx, s, sensor, position));
+  const target = objective(ctx, s);
+  for (const c of s.frame.contacts) trailLine(ctx, s, c.vehicle, s.trails.get(c.vehicle.id) ?? []);
+  const tags = s.frame.contacts.flatMap((c) => contactMark(ctx, s, c.vehicle, c.position, c.seenBy));
+  for (const l of place([...target, ...tags, ...sites])) drawLabel(ctx, l);
+};

@@ -1,0 +1,43 @@
+---
+title: Skywatch
+description: An educational simulation of how radar and other sensors watch the skies, seas and space around the UK and western Europe.
+---
+
+Skywatch is a map you watch. It shows the radars that guard the UK and its neighbours, the aircraft,
+ships and satellites moving through their cover, and the moment each one is first seen. Its aim is
+to make one idea obvious: **what a sensor can see depends on geometry as much as on power**, and
+the gaps that geometry leaves are what layered defence is built to close.
+
+## What it is and is not
+
+- It is a teaching tool. Routes, callsigns and scenarios are invented, and no scenario depicts a
+  real event.
+- Radar sites come from public sources and are approximate. Continental sites are notional: placed
+  where such radars plausibly sit, to show layered cover, not where real ones are. See
+  [Sensors and sources](/reference/sources/).
+- Ranges are round public figures, not performance data. The physics is deliberately simple
+  (see [Radar horizon](/concepts/radar-horizon/)): good enough to show why things happen, not to
+  predict exactly when.
+- Satellites are real. Their positions come from public orbital data, propagated with the same
+  model (SGP4) that tracking agencies publish their elements for. See
+  [Satellites and space](/concepts/space/).
+
+## Quick start
+
+```sh
+npm install
+npm run dev
+```
+
+Open the address Vite prints. Pick a scenario, press play, and try the **Coverage against a
+target at** buttons: switching from 10 km to 30 m shows how much of the sky a radar cannot see.
+
+## Scenarios
+
+| | Scenario | What to watch for |
+|---|---|---|
+| 01 | Quiet skies | High airliners are seen by several radars at once; ships and the Atlantic west of Ireland are not. The ISS passes over southern England. |
+| 02 | Low-level incursion | Two unknown tracks from the north. The high one is seen at once. The low one hides below the radar horizon until the airborne radar finds it; switch that radar off under **Sensors** and see how much warning is lost. |
+
+The look follows a reference picture Miles supplied: near-black sea, dark land, red for defences,
+orange for the tracks that matter, monospace labels and dashed range rings.

@@ -1,0 +1,59 @@
+import type { Tle } from './orbit.ts';
+import type { SensorSpec } from './radar.ts';
+
+export type VehicleKind =
+  'airliner' | 'fighter' | 'aew' | 'cruise-missile' | 'drone' | 'ship' | 'warship' | 'satellite';
+
+/** Who a track belongs to, which decides its colour: white for civil, orange for the one that matters. */
+export type Affiliation = 'civil' | 'friendly' | 'unknown';
+
+/** A point on a scripted route: seconds from the start of the scenario, and where to be then. */
+export type Waypoint = {
+  readonly t: number;
+  readonly lon: number;
+  readonly lat: number;
+  readonly altM: number;
+};
+
+export type Motion =
+  | { readonly type: 'route'; readonly waypoints: readonly Waypoint[] }
+  | { readonly type: 'orbit'; readonly tle: Tle };
+
+export type Vehicle = {
+  readonly id: string;
+  /** Short label for the map tag, e.g. "BAW 432". */
+  readonly callsign: string;
+  readonly kind: VehicleKind;
+  readonly affiliation: Affiliation;
+  readonly motion: Motion;
+};
+
+export type SensorKind = 'early-warning' | 'air-surveillance' | 'naval' | 'airborne';
+
+export type Sensor = {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: SensorKind;
+  readonly spec: SensorSpec;
+  /** A fixed site (antenna height above sea level), or carried by a vehicle, mastM above it. */
+  readonly mount:
+    | { readonly type: 'fixed'; readonly lon: number; readonly lat: number; readonly altM: number }
+    | { readonly type: 'vehicle'; readonly vehicleId: string; readonly mastM: number };
+  /** Where the figures came from, shown in the docs. */
+  readonly source: string;
+};
+
+export type Objective = { readonly label: string; readonly lon: number; readonly lat: number };
+
+export type Scenario = {
+  readonly id: string;
+  readonly title: string;
+  /** One line under the title saying what to watch for. */
+  readonly brief: string;
+  /** Wall-clock start, which places the satellites. */
+  readonly epoch: string;
+  readonly durationS: number;
+  readonly vehicles: readonly Vehicle[];
+  readonly sensors: readonly Sensor[];
+  readonly objective?: Objective;
+};

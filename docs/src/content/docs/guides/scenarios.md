@@ -1,0 +1,53 @@
+---
+title: Writing a scenario
+description: How to add a scenario with routes, ships, satellites and sensors.
+---
+
+Scenarios live in `src/data/scenarios.ts`. Each is a plain object:
+
+```ts
+{
+  id: '03',                       // shown top left, and used in links (?scenario=03)
+  title: 'Channel patrol',
+  brief: 'One line saying what to watch for.',
+  epoch: '2026-12-21T06:20:00Z',  // wall-clock start; places the satellites
+  durationS: 1800,
+  vehicles: [/* … */],
+  sensors: [...FIXED_SENSORS],    // plus any carried by vehicles
+  objective: { label: 'OBJ-01 · …', lon: -1.9, lat: 57.3 },  // optional
+}
+```
+
+## Vehicles
+
+Write routes as places, not times: `route(points, speedKmh, startT)` turns
+`[longitude, latitude, altitude in metres]` points into timed waypoints. A negative `startT` starts
+the vehicle already under way. Between waypoints a vehicle follows the great circle and climbs or
+descends steadily.
+
+```ts
+{
+  id: 'baw432',
+  callsign: 'BAW 432',
+  kind: 'airliner',        // airliner, fighter, aew, cruise-missile, drone, ship, warship, satellite
+  affiliation: 'civil',    // civil (white), friendly (blue) or unknown (orange)
+  motion: { type: 'route', waypoints: route([[-0.45, 51.47, 0], [4.76, 52.31, 0]], 750, -300) },
+}
+```
+
+- `racetrack(a, b, speedKmh, endT)` flies back and forth between two points, as airborne radars do.
+- Satellites come from the TLE snapshot: `satellites(['ISS (ZARYA)', 'GPS '])` adds every satellite
+  whose name starts with one of those strings.
+
+## Sensors
+
+`FIXED_SENSORS` are the ground radars. To give a vehicle a radar, add the vehicle and its sensor:
+`shipRadar('d35', 'D35 (destroyer)')` puts a radar 30 m up the ship's mast;
+`airborneRadar('aew1', 'AEW 1 (airborne radar)')` puts one on an aircraft. A sensor never reports
+the vehicle carrying it.
+
+## Rules
+
+- Keep everything notional: invented callsigns and routes, no depiction of real events.
+- Check the scenario teaches something, and add a test for it in `test/view.test.ts` (scenario 02's
+  test checks that switching off the airborne radar costs more than ten minutes of warning).

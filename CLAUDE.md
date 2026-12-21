@@ -1,0 +1,13 @@
+# Skywatch
+
+Educational radar and sensor coverage simulation for the UK and western Europe. Vite +
+TypeScript + canvas, no server. Docs (Starlight) in `docs/`.
+
+- `npm run check` before every commit; conventional commits.
+- Simulation in `src/sim/` is pure: no DOM, no mutation. Drawing in `src/view/`. Page shell in
+  `src/main.ts`.
+- Keep data public and approximate: radar positions from public sources, round range figures,
+  notional continental sites, invented scenarios. No real events, no performance data.
+- Every scenario should teach one thing and have a test that checks it.
+- Explanations go in `docs/`, code comments stay short.
+- Repo is private until Miles says otherwise.

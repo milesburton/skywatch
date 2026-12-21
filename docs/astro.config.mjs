@@ -1,0 +1,40 @@
+// @ts-check
+import starlight from '@astrojs/starlight';
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  integrations: [
+    starlight({
+      title: 'Skywatch docs',
+      description: 'How radar and other sensors watch the skies, seas and space around the UK and western Europe.',
+      sidebar: [
+        { label: 'Overview', slug: 'index' },
+        {
+          label: 'Concepts',
+          items: [
+            { label: 'Radar horizon', slug: 'concepts/radar-horizon' },
+            { label: 'Layered defence', slug: 'concepts/layers' },
+            { label: 'Satellites and space', slug: 'concepts/space' },
+            { label: 'The Mercator map', slug: 'concepts/mercator' },
+          ],
+        },
+        {
+          label: 'Guides',
+          items: [
+            { label: 'Using Skywatch', slug: 'guides/using' },
+            { label: 'Writing a scenario', slug: 'guides/scenarios' },
+            { label: 'Developing', slug: 'guides/developing' },
+          ],
+        },
+        {
+          label: 'Reference',
+          items: [
+            { label: 'Architecture', slug: 'reference/architecture' },
+            { label: 'Sensors and sources', slug: 'reference/sources' },
+            { label: 'Roadmap', slug: 'reference/roadmap' },
+          ],
+        },
+      ],
+    }),
+  ],
+});

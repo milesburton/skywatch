@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Skywatch</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📡</text></svg>" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main class="app">
+      <section class="map" aria-label="Map">
+        <canvas id="map" aria-label="Map of radar coverage and tracks over the UK and western Europe" role="img"></canvas>
+        <div class="caption">
+          <span class="step" id="step">01</span>
+          <span id="title">QUIET SKIES</span>
+        </div>
+        <p class="error" id="error" role="alert" hidden></p>
+        <p class="footnote">VISUALISATION · TRAJECTORIES NOTIONAL · SITE POSITIONS AND RANGES APPROXIMATE, FROM PUBLIC SOURCES</p>
+      </section>
+      <aside class="panel" aria-label="Controls and tracks">
+        <h1>SKYWATCH</h1>
+        <label class="field">Scenario
+          <select id="scenario"></select>
+        </label>
+        <p class="brief" id="brief"></p>
+        <fieldset class="field">
+          <legend>Coverage against a target at</legend>
+          <div class="segmented" id="altitudes"></div>
+        </fieldset>
+        <details class="field">
+          <summary>Sensors</summary>
+          <ul class="sensors" id="sensors"></ul>
+        </details>
+        <h2>Tracks</h2>
+        <ul class="tracks" id="tracks"></ul>
+      </aside>
+      <section class="timeline" aria-label="Time controls">
+        <button type="button" id="play" class="btn">Pause</button>
+        <div class="segmented" id="speeds"></div>
+        <input id="scrub" type="range" min="0" max="1800" step="1" value="0" aria-label="Scenario time" />
+        <output id="clock">T+00:00</output>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
