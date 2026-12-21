@@ -3,7 +3,16 @@ import { feature } from 'topojson-client';
 import type { GeometryCollection, Topology } from 'topojson-specification';
 import landTopo from 'world-atlas/land-50m.json';
 import { SCENARIOS } from './data/scenarios.ts';
-import { type FirstDetection, firstDetections, frameAt, headingAt, vehiclePosition } from './sim/engine.ts';
+import {
+  type DetectionLog,
+  detectionLog,
+  type FirstDetection,
+  firstFromLog,
+  frameAt,
+  headingAt,
+  phaseAt,
+  vehiclePosition,
+} from './sim/engine.ts';
 import type { Scenario } from './sim/model.ts';
 import { drawScene, type Trail } from './view/draw.ts';
 import { clock, trackRows, utc } from './view/summary.ts';
@@ -40,7 +49,7 @@ const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) 
 const canvas = $<HTMLCanvasElement>('map');
 const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
 
-/** ?scenario=02&t=600&alt=30 opens a scenario at a moment and coverage height, for sharing a view. */
+/** ?scenario=02&t=600&alt=30 opens a scenario, paused at a moment, at a coverage height, for sharing a view. */
 const params = new URLSearchParams(window.location.search);
 const linked = SCENARIOS.findIndex((x) => x.id === params.get('scenario'));
 const linkedT = Number(params.get('t') ?? 0);
@@ -49,7 +58,8 @@ const linkedAlt = ALTITUDES.find((a) => String(a.altM) === params.get('alt'))?.a
 let state: State = {
   scenarioIndex: Math.max(0, linked),
   t: Number.isFinite(linkedT) ? Math.max(0, linkedT) : 0,
-  playing: true,
+  // A shared moment opens paused on that moment.
+  playing: !params.has('t'),
   speed: 30,
   coverageAltM: linkedAlt ?? 10000,
   disabled: new Set(),
@@ -63,6 +73,7 @@ const base = (): Scenario => SCENARIOS[state.scenarioIndex] as Scenario;
 let active: {
   readonly key: string;
   readonly scenario: Scenario;
+  readonly log: DetectionLog;
   readonly first: ReadonlyMap<string, FirstDetection | null>;
 } | null = null;
 const activeScenario = () => {
@@ -70,7 +81,8 @@ const activeScenario = () => {
   if (active?.key !== key) {
     const s = base();
     const scenario = { ...s, sensors: s.sensors.filter((x) => !state.disabled.has(x.id)) };
-    active = { key, scenario, first: firstDetections(scenario) };
+    const log = detectionLog(scenario);
+    active = { key, scenario, log, first: firstFromLog(log) };
   }
   return active;
 };
@@ -272,20 +284,27 @@ const renderPanel = (
 
 /** Draws the current state. Called every frame, and straight after a resize. */
 const draw = (now: number): void => {
-  const { scenario, first } = activeScenario();
+  const { scenario, first, log } = activeScenario();
   try {
     const epochMs = Date.parse(scenario.epoch);
     const frame = frameAt(scenario, state.t);
     drawScene(ctx, {
       width: state.view.width,
       height: state.view.height,
-      projection: projectionFor(state.view),
+      projection: projectionFor(state.view, scenario.bounds),
       land,
       scenario,
       frame,
       trails: trailsFor(scenario, state.t),
       headings: new Map(scenario.vehicles.map((v) => [v.id, headingAt(v, state.t, epochMs)])),
       firstSeen: first,
+      detections: log,
+      phases: new Map(
+        scenario.vehicles.flatMap((v) => {
+          const ph = phaseAt(v, state.t);
+          return ph ? [[v.id, ph] as const] : [];
+        }),
+      ),
       coverageAltM: state.coverageAltM,
       sweep: (now / 20) % 360,
       selected: state.selected,

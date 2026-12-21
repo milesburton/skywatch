@@ -4,7 +4,7 @@ import { firstDetections, frameAt, headingAt, vehiclePosition } from '../src/sim
 import { bearingDeg, distanceKm, interpolate, kmToArcDeg, mercatorScale } from '../src/sim/geo.ts';
 import type { Scenario, Vehicle } from '../src/sim/model.ts';
 import { parseTles, satellitePosition } from '../src/sim/orbit.ts';
-import { canDetect, detectionRangeKm, domainOf, horizonKm } from '../src/sim/radar.ts';
+import { canDetect, detectionRangeKm, domainsOf, horizonKm } from '../src/sim/radar.ts';
 import { racetrack, route } from '../src/sim/route.ts';
 
 const LONDON = [-0.13, 51.51] as const;
@@ -52,15 +52,18 @@ describe('radar horizon', () => {
   it('only sees targets in its domains', () => {
     const site = { lon: 0, lat: 55, altM: 100 };
     const near = { lon: 0.1, lat: 55, altM: 5000 };
-    expect(canDetect({ rangeKm: 400, domains: ['air'] }, site, near, 'air')).toBe(true);
-    expect(canDetect({ rangeKm: 400, domains: ['space'] }, site, near, 'air')).toBe(false);
+    expect(canDetect({ rangeKm: 400, domains: ['air'] }, site, near, ['air'])).toBe(true);
+    expect(canDetect({ rangeKm: 400, domains: ['space'] }, site, near, ['air'])).toBe(false);
     const overheadGps = { lon: 0, lat: 55, altM: 20_200_000 };
-    expect(canDetect({ rangeKm: 4800, domains: ['space'] }, site, overheadGps, 'space')).toBe(false);
+    expect(canDetect({ rangeKm: 4800, domains: ['space'] }, site, overheadGps, ['space'])).toBe(false);
     const iss = { lon: 5, lat: 55, altM: 415_000 };
-    expect(canDetect({ rangeKm: 4800, domains: ['space'] }, site, iss, 'space')).toBe(true);
-    expect(domainOf(true, 0)).toBe('surface');
-    expect(domainOf(false, 30)).toBe('air');
-    expect(domainOf(false, 400_000)).toBe('space');
+    expect(canDetect({ rangeKm: 4800, domains: ['space'] }, site, iss, ['space'])).toBe(true);
+    expect(domainsOf(true, 0)).toEqual(['surface']);
+    expect(domainsOf(false, 30)).toEqual(['air']);
+    expect(domainsOf(false, 400_000)).toEqual(['space']);
+    expect(domainsOf(false, 5000, true)).toEqual(['air']);
+    expect(domainsOf(false, 50_000, true)).toEqual(['air', 'boost']);
+    expect(domainsOf(false, 150_000, true)).toEqual(['space', 'boost']);
   });
 });
 

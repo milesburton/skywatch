@@ -1,7 +1,8 @@
+import { ballisticState, impactTime, type Phase } from './ballistic.ts';
 import { bearingDeg, interpolate, type Position } from './geo.ts';
 import type { Scenario, Sensor, Vehicle, Waypoint } from './model.ts';
 import { satellitePosition } from './orbit.ts';
-import { canDetect, domainOf } from './radar.ts';
+import { canDetect, domainsOf } from './radar.ts';
 
 /** Where everything is at a moment of a scenario, and who can see whom. All pure functions of time. */
 
@@ -17,10 +18,28 @@ const routePosition = (waypoints: readonly Waypoint[], t: number): Position | nu
   return { lon, lat, altM: a.altM + (b.altM - a.altM) * f };
 };
 
-export const vehiclePosition = (v: Vehicle, t: number, epochMs: number): Position | null =>
+export const vehiclePosition = (v: Vehicle, t: number, epochMs: number): Position | null => {
+  switch (v.motion.type) {
+    case 'route':
+      return routePosition(v.motion.waypoints, t);
+    case 'orbit':
+      return satellitePosition(v.motion.tle, new Date(epochMs + t * 1000));
+    case 'ballistic':
+      return ballisticState(v.motion.spec, t)?.position ?? null;
+  }
+};
+
+/** A ballistic missile's flight phase at t; null for anything else, or when not in flight. */
+export const phaseAt = (v: Vehicle, t: number): Phase | null =>
+  v.motion.type === 'ballistic' ? (ballisticState(v.motion.spec, t)?.phase ?? null) : null;
+
+/** When a vehicle reaches the end of its route or impacts; null for satellites. */
+export const arrivalTime = (v: Vehicle): number | null =>
   v.motion.type === 'route'
-    ? routePosition(v.motion.waypoints, t)
-    : satellitePosition(v.motion.tle, new Date(epochMs + t * 1000));
+    ? (v.motion.waypoints.at(-1)?.t ?? null)
+    : v.motion.type === 'ballistic'
+      ? impactTime(v.motion.spec)
+      : null;
 
 export const sensorPosition = (
   s: Sensor,
@@ -62,9 +81,9 @@ export const frameAt = (scenario: Scenario, t: number): Frame => {
   const contacts = scenario.vehicles.flatMap((vehicle) => {
     const position = vehiclePosition(vehicle, t, epochMs);
     if (!position) return [];
-    const domain = domainOf(isShip(vehicle), position.altM);
+    const domains = domainsOf(isShip(vehicle), position.altM, phaseAt(vehicle, t) === 'boost');
     const seenBy = sensors
-      .filter((s) => !carries(s.sensor, vehicle) && canDetect(s.sensor.spec, s.position, position, domain))
+      .filter((s) => !carries(s.sensor, vehicle) && canDetect(s.sensor.spec, s.position, position, domains))
       .map((s) => s.sensor.id);
     return [{ vehicle, position, seenBy }];
   });
@@ -73,25 +92,38 @@ export const frameAt = (scenario: Scenario, t: number): Frame => {
 
 export type FirstDetection = { readonly t: number; readonly sensorId: string };
 
-/**
- * When each vehicle was first seen, and by which sensor, checked every stepS seconds. This is the
- * number the scenarios are about: how much warning the defence gets.
- */
-export const firstDetections = (
-  scenario: Scenario,
-  stepS = 5,
-): ReadonlyMap<string, FirstDetection | null> => {
+/** For each vehicle, when each sensor first saw it (seconds), checked every stepS seconds. */
+export type DetectionLog = ReadonlyMap<string, ReadonlyMap<string, number>>;
+
+export const detectionLog = (scenario: Scenario, stepS = 5): DetectionLog => {
   const steps = Array.from({ length: Math.floor(scenario.durationS / stepS) + 1 }, (_, i) => i * stepS);
   const frames = steps.map((t) => frameAt(scenario, t));
   return new Map(
     scenario.vehicles.map((v) => {
-      const hit = frames
-        .map((f) => ({ t: f.t, contact: f.contacts.find((c) => c.vehicle.id === v.id) }))
-        .find((x) => (x.contact?.seenBy.length ?? 0) > 0);
-      return [v.id, hit?.contact ? { t: hit.t, sensorId: hit.contact.seenBy[0] as string } : null];
+      const firsts = new Map<string, number>();
+      for (const f of frames) {
+        const c = f.contacts.find((x) => x.vehicle.id === v.id);
+        for (const id of c?.seenBy ?? []) if (!firsts.has(id)) firsts.set(id, f.t);
+      }
+      return [v.id, firsts];
     }),
   );
 };
+
+/** The earliest entry for each vehicle: how much warning the defence gets, and from which sensor. */
+export const firstFromLog = (log: DetectionLog): ReadonlyMap<string, FirstDetection | null> =>
+  new Map(
+    [...log].map(([id, firsts]) => {
+      const best = [...firsts].reduce<FirstDetection | null>(
+        (acc, [sensorId, t]) => (acc === null || t < acc.t ? { t, sensorId } : acc),
+        null,
+      );
+      return [id, best];
+    }),
+  );
+
+export const firstDetections = (scenario: Scenario, stepS = 5): ReadonlyMap<string, FirstDetection | null> =>
+  firstFromLog(detectionLog(scenario, stepS));
 
 /** Compass heading of a vehicle at t, from its positions a few seconds either side; null when standing. */
 export const headingAt = (v: Vehicle, t: number, epochMs: number): number | null => {

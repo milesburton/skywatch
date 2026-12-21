@@ -224,6 +224,7 @@ summary:focus-visible {
 }
 .tracks .callsign {
   font-weight: 600;
+  white-space: nowrap;
   color: #e4e7eb;
 }
 .tracks .meta,

@@ -1,8 +1,17 @@
+import type { BallisticSpec } from './ballistic.ts';
 import type { Tle } from './orbit.ts';
 import type { SensorSpec } from './radar.ts';
 
 export type VehicleKind =
-  'airliner' | 'fighter' | 'aew' | 'cruise-missile' | 'drone' | 'ship' | 'warship' | 'satellite';
+  | 'airliner'
+  | 'fighter'
+  | 'aew'
+  | 'cruise-missile'
+  | 'drone'
+  | 'ship'
+  | 'warship'
+  | 'satellite'
+  | 'ballistic-missile';
 
 /** Who a track belongs to, which decides its colour: white for civil, orange for the one that matters. */
 export type Affiliation = 'civil' | 'friendly' | 'unknown';
@@ -17,7 +26,8 @@ export type Waypoint = {
 
 export type Motion =
   | { readonly type: 'route'; readonly waypoints: readonly Waypoint[] }
-  | { readonly type: 'orbit'; readonly tle: Tle };
+  | { readonly type: 'orbit'; readonly tle: Tle }
+  | { readonly type: 'ballistic'; readonly spec: BallisticSpec };
 
 export type Vehicle = {
   readonly id: string;
@@ -28,7 +38,7 @@ export type Vehicle = {
   readonly motion: Motion;
 };
 
-export type SensorKind = 'early-warning' | 'air-surveillance' | 'naval' | 'airborne';
+export type SensorKind = 'early-warning' | 'infrared' | 'air-surveillance' | 'naval' | 'airborne';
 
 export type Sensor = {
   readonly id: string;
@@ -45,6 +55,14 @@ export type Sensor = {
 
 export type Objective = { readonly label: string; readonly lon: number; readonly lat: number };
 
+/** A map area to open the scenario on, in degrees. */
+export type Bounds = {
+  readonly west: number;
+  readonly south: number;
+  readonly east: number;
+  readonly north: number;
+};
+
 export type Scenario = {
   readonly id: string;
   readonly title: string;
@@ -56,4 +74,6 @@ export type Scenario = {
   readonly vehicles: readonly Vehicle[];
   readonly sensors: readonly Sensor[];
   readonly objective?: Objective;
+  /** Where the map opens; the UK and its approaches when left out. */
+  readonly bounds?: Bounds;
 };

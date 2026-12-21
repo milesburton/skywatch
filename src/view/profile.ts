@@ -1,0 +1,174 @@
+import { ballisticState, impactTime, type Phase } from '../sim/ballistic.ts';
+import { type DetectionLog, vehiclePosition } from '../sim/engine.ts';
+import type { Scenario, Vehicle } from '../sim/model.ts';
+import { SPACE_ALT_M } from '../sim/radar.ts';
+import { clock } from './summary.ts';
+import { font, THEME } from './theme.ts';
+
+/** The altitude-over-time panel: one track's whole flight, with when each sensor first saw it. */
+
+export type ProfilePoint = { readonly t: number; readonly altM: number };
+export type PhaseBand = { readonly phase: Phase; readonly from: number; readonly to: number };
+export type DetectionMark = { readonly t: number; readonly names: readonly string[] };
+
+export type Profile = {
+  readonly vehicle: Vehicle;
+  readonly start: number;
+  readonly end: number;
+  readonly points: readonly ProfilePoint[];
+  readonly bands: readonly PhaseBand[];
+  readonly detections: readonly DetectionMark[];
+};
+
+/** Which track to chart: the selected one, else the first ballistic missile. Satellites never. */
+export const profileVehicle = (scenario: Scenario, selected: string | null): Vehicle | null => {
+  const chosen = scenario.vehicles.find((v) => v.id === selected && v.motion.type !== 'orbit');
+  return chosen ?? scenario.vehicles.find((v) => v.motion.type === 'ballistic') ?? null;
+};
+
+const span = (v: Vehicle, scenario: Scenario): readonly [number, number] => {
+  if (v.motion.type === 'ballistic') return [v.motion.spec.launchT, impactTime(v.motion.spec)];
+  if (v.motion.type === 'route') return [v.motion.waypoints[0]?.t ?? 0, v.motion.waypoints.at(-1)?.t ?? 0];
+  return [0, scenario.durationS];
+};
+
+const bandsOf = (v: Vehicle, points: readonly ProfilePoint[]): readonly PhaseBand[] => {
+  if (v.motion.type !== 'ballistic') return [];
+  const spec = v.motion.spec;
+  const tagged = points.flatMap(({ t }) => {
+    const phase = ballisticState(spec, t)?.phase;
+    return phase ? [{ t, phase }] : [];
+  });
+  const starts = tagged.filter((q, i) => q.phase !== tagged[i - 1]?.phase);
+  return starts.map((q, i) => ({
+    phase: q.phase,
+    from: q.t,
+    to: starts[i + 1]?.t ?? tagged.at(-1)?.t ?? q.t,
+  }));
+};
+
+export const profileOf = (scenario: Scenario, v: Vehicle, log: DetectionLog, steps = 240): Profile => {
+  const [start, end] = span(v, scenario);
+  const epochMs = Date.parse(scenario.epoch);
+  const points = Array.from({ length: steps + 1 }, (_, i) => {
+    const t = start + ((end - start) * i) / steps;
+    return { t, altM: vehiclePosition(v, t, epochMs)?.altM ?? 0 };
+  });
+  const name = (id: string): string => scenario.sensors.find((s) => s.id === id)?.name ?? id;
+  const byTime = new Map<number, string[]>();
+  for (const [id, t] of log.get(v.id) ?? []) byTime.set(t, [...(byTime.get(t) ?? []), name(id)]);
+  const detections = [...byTime].sort(([a], [b]) => a - b).map(([t, names]) => ({ t, names }));
+  return { vehicle: v, start, end, points, bands: bandsOf(v, points), detections };
+};
+
+const PHASE_TEXT: Readonly<Record<Phase, string>> = {
+  boost: 'BOOST',
+  midcourse: 'MIDCOURSE · IN SPACE',
+  reentry: 'RE-ENTRY',
+};
+
+/** Short form of a sensor name for the chart: "RAF Fylingdales" → "FYLINGDALES". */
+const shortName = (n: string): string =>
+  n
+    .replace(/^(RAF|RRH)\s+/, '')
+    .replace(/\s*\(.*\)$/, '')
+    .toUpperCase();
+
+export const drawProfile = (
+  ctx: CanvasRenderingContext2D,
+  p: Profile,
+  now: number,
+  box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number },
+): void => {
+  const pad = { l: 46, r: 14, t: 26, b: 22 };
+  const plot = { x: box.x + pad.l, y: box.y + pad.t, w: box.w - pad.l - pad.r, h: box.h - pad.t - pad.b };
+  const maxAlt = Math.max(1000, ...p.points.map((q) => q.altM)) * 1.12;
+  const span = Math.max(1, p.end - p.start);
+  const xOf = (t: number): number => plot.x + ((t - p.start) / span) * plot.w;
+  const yOf = (a: number): number => plot.y + plot.h - (a / maxAlt) * plot.h;
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(11, 13, 16, 0.9)';
+  ctx.fillRect(box.x, box.y, box.w, box.h);
+  ctx.strokeStyle = THEME.coast;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(box.x + 0.5, box.y + 0.5, box.w - 1, box.h - 1);
+  ctx.letterSpacing = '1px';
+  ctx.font = font(10, 600);
+  ctx.fillStyle = THEME.label;
+  ctx.fillText(`ALTITUDE · ${p.vehicle.callsign}`, box.x + 10, box.y + 16);
+
+  ctx.font = font(8);
+  for (const [i, b] of p.bands.entries()) {
+    ctx.fillStyle = i % 2 ? 'rgba(120, 130, 145, 0.05)' : 'rgba(120, 130, 145, 0.1)';
+    ctx.fillRect(xOf(b.from), plot.y, xOf(b.to) - xOf(b.from), plot.h);
+    ctx.fillStyle = THEME.labelDim;
+    const label = PHASE_TEXT[b.phase];
+    if (ctx.measureText(label).width < xOf(b.to) - xOf(b.from) - 4)
+      ctx.fillText(label, xOf(b.from) + 3, plot.y + 10);
+  }
+
+  if (maxAlt > SPACE_ALT_M) {
+    ctx.setLineDash([2, 4]);
+    ctx.strokeStyle = THEME.labelDim;
+    ctx.beginPath();
+    ctx.moveTo(plot.x, yOf(SPACE_ALT_M));
+    ctx.lineTo(plot.x + plot.w, yOf(SPACE_ALT_M));
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  ctx.fillStyle = THEME.labelDim;
+  ctx.textAlign = 'right';
+  const top = maxAlt / 1.12;
+  ctx.fillText(
+    top >= 100_000 ? `${Math.round(top / 1000)} KM` : `${Math.round(top)} M`,
+    plot.x - 5,
+    yOf(top) + 3,
+  );
+  ctx.fillText('0', plot.x - 5, plot.y + plot.h + 3);
+  ctx.fillText(clock(p.end), plot.x + plot.w, plot.y + plot.h + 14);
+  ctx.textAlign = 'left';
+  ctx.fillText(clock(p.start), plot.x, plot.y + plot.h + 14);
+
+  const line = (from: number, to: number, dashed: boolean): void => {
+    ctx.beginPath();
+    for (const q of p.points.filter((q) => q.t >= from && q.t <= to)) ctx.lineTo(xOf(q.t), yOf(q.altM));
+    ctx.setLineDash(dashed ? [3, 3] : []);
+    ctx.globalAlpha = dashed ? 0.45 : 1;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.setLineDash([]);
+  };
+  ctx.strokeStyle = THEME.unknown;
+  ctx.lineWidth = 1.5;
+  line(p.start, Math.min(now, p.end), false);
+  line(Math.max(now, p.start), p.end, true);
+
+  for (const [i, d] of p.detections.entries()) {
+    const x = xOf(d.t);
+    const past = d.t <= now;
+    ctx.strokeStyle = past ? THEME.red : 'rgba(224, 82, 76, 0.4)';
+    ctx.beginPath();
+    ctx.moveTo(x + 0.5, plot.y + 14);
+    ctx.lineTo(x + 0.5, plot.y + plot.h);
+    ctx.stroke();
+    ctx.fillStyle = ctx.strokeStyle;
+    const first = shortName(d.names[0] ?? '');
+    const text = d.names.length > 1 ? `${first} +${d.names.length - 1}` : first;
+    const w = ctx.measureText(text).width;
+    const tx = Math.min(x + 3, plot.x + plot.w - w);
+    ctx.fillText(text, tx, plot.y + plot.h - 4 - (i % 3) * 11);
+  }
+
+  if (now >= p.start && now <= p.end) {
+    ctx.strokeStyle = THEME.white;
+    ctx.globalAlpha = 0.6;
+    ctx.beginPath();
+    ctx.moveTo(xOf(now) + 0.5, plot.y);
+    ctx.lineTo(xOf(now) + 0.5, plot.y + plot.h);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+};

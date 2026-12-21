@@ -1,9 +1,12 @@
 import { type GeoPermissibleObjects, type GeoProjection, geoCircle, geoPath } from 'd3-geo';
-import type { FirstDetection, Frame } from '../sim/engine.ts';
+import { impactTime, type Phase } from '../sim/ballistic.ts';
+import type { DetectionLog, FirstDetection, Frame } from '../sim/engine.ts';
 import { kmToArcDeg, type Position } from '../sim/geo.ts';
 import type { Affiliation, Scenario, Sensor, Vehicle } from '../sim/model.ts';
 import { detectionRangeKm } from '../sim/radar.ts';
 import { type Label, placeLabels as place } from './labels.ts';
+import { drawProfile, profileOf, profileVehicle } from './profile.ts';
+import { clock } from './summary.ts';
 import { font, THEME } from './theme.ts';
 
 /** Draws one frame of the map. Takes everything it needs and keeps nothing between calls. */
@@ -20,11 +23,20 @@ export type Scene = {
   readonly trails: ReadonlyMap<string, Trail>;
   readonly headings: ReadonlyMap<string, number | null>;
   readonly firstSeen: ReadonlyMap<string, FirstDetection | null>;
+  readonly detections: DetectionLog;
   /** Coverage rings are drawn against a target flying at this height. */
   readonly coverageAltM: number;
   /** Radar sweep angle in degrees; purely decoration. */
   readonly sweep: number;
   readonly selected: string | null;
+  /** Flight phase of each ballistic missile in flight. */
+  readonly phases: ReadonlyMap<string, Phase>;
+};
+
+const PHASE_TAG: Readonly<Record<Phase, string>> = {
+  boost: 'BOOST',
+  midcourse: 'MIDCOURSE',
+  reentry: 'RE-ENTRY',
 };
 
 type Ctx = CanvasRenderingContext2D;
@@ -65,6 +77,8 @@ const SEA_LABELS: readonly (readonly [string, number, number])[] = [
   ['IRELAND', -8.6, 52.9],
   ['FRANCE', 1.5, 47.6],
   ['NORWAY', 8.2, 61.2],
+  ['BARENTS SEA', 40, 71.5],
+  ['BALTIC SEA', 19, 57.5],
 ];
 
 const placeLabels = (ctx: Ctx, p: GeoProjection): void => {
@@ -111,7 +125,7 @@ const coverageLayer = (ctx: Ctx, s: Scene): void => {
   const p = s.projection;
   const path = geoPath(p, ctx);
   const rings = s.frame.sensors
-    .filter(({ sensor }) => sensor.kind !== 'early-warning')
+    .filter(({ sensor }) => sensor.kind !== 'early-warning' && sensor.kind !== 'infrared')
     .map(({ sensor, position }) => ({
       sensor,
       at: position,
@@ -192,7 +206,8 @@ const diamond = (ctx: Ctx, x: number, y: number, r: number): void => {
 };
 
 const sensorMark = (ctx: Ctx, s: Scene, sensor: Sensor, at: Position): readonly MapLabel[] => {
-  if (sensor.mount.type === 'vehicle') return []; // drawn with its vehicle
+  // Carried sensors are drawn with their vehicle; the infrared satellite sits far off the map.
+  if (sensor.mount.type === 'vehicle' || sensor.kind === 'infrared') return [];
   const xy = s.projection([at.lon, at.lat]);
   if (!xy) return [];
   const r = sensor.kind === 'early-warning' ? 9 : 6;
@@ -297,8 +312,11 @@ const contactMark = (
     pos.altM >= 100_000
       ? `${Math.round(pos.altM / 1000).toLocaleString('en-GB')} KM`
       : `${Math.round(pos.altM).toLocaleString('en-GB')} M`;
-  const label =
-    v.kind === 'satellite' ? `${v.callsign} · ${alt}` : `${v.callsign} · ${alt}${seen ? '' : ' · UNSEEN'}`;
+  const phase = s.phases.get(v.id);
+  const extra = [phase ? PHASE_TAG[phase] : null, seen || v.kind === 'satellite' ? null : 'UNSEEN'].filter(
+    Boolean,
+  );
+  const label = [v.callsign, alt, ...extra].join(' · ');
   return [
     mapLabel(ctx, {
       text: label,
@@ -354,6 +372,81 @@ const objective = (ctx: Ctx, s: Scene): readonly MapLabel[] => {
   ];
 };
 
+/**
+ * Once a ballistic missile has been seen, its path is predictable: a dashed line along the rest of
+ * the ground track and a cross where it will land.
+ */
+const predictedImpacts = (ctx: Ctx, s: Scene): readonly MapLabel[] =>
+  s.frame.contacts.flatMap(({ vehicle: v, position }) => {
+    if (v.motion.type !== 'ballistic') return [];
+    const first = s.firstSeen.get(v.id);
+    if (!first || first.t > s.frame.t) return [];
+    const launch: [number, number] = [...v.motion.spec.launch];
+    const target: [number, number] = [...v.motion.spec.target];
+    const p = s.projection;
+    const path = geoPath(p, ctx);
+    ctx.strokeStyle = THEME.red;
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    path({ type: 'LineString', coordinates: [[position.lon, position.lat], target] });
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const from = p(launch);
+    const to = p(target);
+    if (from) {
+      ctx.beginPath();
+      ctx.arc(from[0], from[1], 4, 0, Math.PI * 2);
+      ctx.strokeStyle = THEME.unknown;
+      ctx.stroke();
+    }
+    if (!to) return [];
+    const [x, y] = to;
+    ctx.strokeStyle = THEME.red;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x - 7, y - 7);
+    ctx.lineTo(x + 7, y + 7);
+    ctx.moveTo(x + 7, y - 7);
+    ctx.lineTo(x - 7, y + 7);
+    ctx.stroke();
+    const labels = [
+      {
+        ...mapLabel(ctx, {
+          text: `PREDICTED IMPACT · ${clock(impactTime(v.motion.spec))}`,
+          x,
+          y,
+          gap: 12,
+          colour: THEME.red,
+          boxed: false,
+          seen: true,
+          filled: false,
+          priority: -2,
+        }),
+        optional: false,
+      },
+    ];
+    return from
+      ? [
+          ...labels,
+          mapLabel(ctx, {
+            text: 'LAUNCH POINT (NOTIONAL)',
+            x: from[0],
+            y: from[1],
+            gap: 8,
+            colour: THEME.unknown,
+            boxed: false,
+            seen: true,
+            filled: false,
+            priority: 1,
+          }),
+        ]
+      : labels;
+  });
+
+const PROFILE_W = 400;
+const PROFILE_H = 170;
+
 export const drawScene = (ctx: Ctx, s: Scene): void => {
   ctx.fillStyle = THEME.sea;
   ctx.fillRect(0, 0, s.width, s.height);
@@ -369,7 +462,18 @@ export const drawScene = (ctx: Ctx, s: Scene): void => {
   coverageLayer(ctx, s);
   const sites = s.frame.sensors.flatMap(({ sensor, position }) => sensorMark(ctx, s, sensor, position));
   const target = objective(ctx, s);
+  const impacts = predictedImpacts(ctx, s);
   for (const c of s.frame.contacts) trailLine(ctx, s, c.vehicle, s.trails.get(c.vehicle.id) ?? []);
   const tags = s.frame.contacts.flatMap((c) => contactMark(ctx, s, c.vehicle, c.position, c.seenBy));
-  for (const l of place([...target, ...tags, ...sites])) drawLabel(ctx, l);
+  for (const l of place([...target, ...impacts, ...tags, ...sites], { x: 0, y: 0, w: s.width, h: s.height }))
+    drawLabel(ctx, l);
+  const v = profileVehicle(s.scenario, s.selected);
+  if (v && s.width > PROFILE_W + 40 && s.height > PROFILE_H + 120) {
+    drawProfile(ctx, profileOf(s.scenario, v, s.detections), s.frame.t, {
+      x: 16,
+      y: 52,
+      w: PROFILE_W,
+      h: PROFILE_H,
+    });
+  }
 };

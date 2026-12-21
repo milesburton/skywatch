@@ -28,6 +28,12 @@ Netherlands, Belgium, northern France, Brittany, Jutland and south-west Norway e
 notional air surveillance radar (400 km), placed for illustration. They show that neighbouring
 countries' cover overlaps the UK's; they are not where real radars are.
 
+## In space
+
+| Sensor | Position | Sees | Source |
+|---|---|---|---|
+| Early-warning satellite (infrared) | Notional geostationary orbit over 20° E, 35,786 km up | Rocket plumes above 10 km while the motor burns | Notional, placed for illustration; such satellites are publicly described but their details are not |
+
 ## Carried by vehicles
 
 | Sensor | Height | Range | Source |

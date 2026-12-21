@@ -1,4 +1,4 @@
-import type { FirstDetection, Frame } from '../sim/engine.ts';
+import { arrivalTime, type FirstDetection, type Frame, phaseAt } from '../sim/engine.ts';
 import type { Affiliation, Scenario, VehicleKind } from '../sim/model.ts';
 
 /** The words in the side panel, worked out from a frame. No DOM here, so it can be tested. */
@@ -12,7 +12,10 @@ export const KIND_LABELS: Readonly<Record<VehicleKind, string>> = {
   ship: 'Ship',
   warship: 'Warship',
   satellite: 'Satellite',
+  'ballistic-missile': 'Ballistic missile',
 };
+
+const PHASE_LABELS = { boost: 'boost', midcourse: 'midcourse', reentry: 're-entry' } as const;
 
 /** "T+04:05", or "T+1:02:03" past an hour. */
 export const clock = (t: number): string => {
@@ -58,17 +61,19 @@ export const trackRows = (
     .map((c) => {
       const v = c.vehicle;
       const first = firstSeen.get(v.id) ?? null;
-      const arrival = v.motion.type === 'route' ? (v.motion.waypoints.at(-1)?.t ?? null) : null;
+      const arrival = arrivalTime(v);
+      const phase = phaseAt(v, frame.t);
+      const lead = v.motion.type === 'ballistic' && arrival !== null ? `Impact ${clock(arrival)} · ` : '';
       const warning =
         v.affiliation !== 'unknown' || arrival === null
           ? null
           : first === null
-            ? 'Not seen before arrival'
-            : `${Math.round((arrival - first.t) / 60)} min warning before arrival`;
+            ? `${lead}Not seen before arrival`
+            : `${lead}${Math.round((arrival - first.t) / 60)} min warning before arrival`;
       return {
         id: v.id,
         callsign: v.callsign,
-        kind: KIND_LABELS[v.kind],
+        kind: phase === null ? KIND_LABELS[v.kind] : `${KIND_LABELS[v.kind]} · ${PHASE_LABELS[phase]}`,
         affiliation: v.affiliation,
         altitude: altitudeText(c.position.altM),
         seenBy: c.seenBy.map(name),

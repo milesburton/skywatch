@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { SCENARIOS } from '../src/data/scenarios.ts';
 import { FIXED_SENSORS } from '../src/data/sensors.ts';
-import { firstDetections, frameAt } from '../src/sim/engine.ts';
+import { detectionLog, firstDetections, frameAt } from '../src/sim/engine.ts';
+import { profileOf, profileVehicle } from '../src/view/profile.ts';
 import { altitudeText, clock, trackRows, utc } from '../src/view/summary.ts';
 import { projectionFor, zoomAt } from '../src/view/viewport.ts';
 
@@ -78,6 +79,34 @@ describe('scenarios', () => {
     expect(withAew).not.toBeNull();
     expect((without?.t ?? Number.POSITIVE_INFINITY) - (withAew?.t ?? 0)).toBeGreaterThan(10 * 60);
   });
+
+  it('teaches the lesson of scenario 03: the infrared satellite sees the launch, ground radars only the end', () => {
+    const s = SCENARIOS[2];
+    if (!s) throw new Error('no scenario 03');
+    const seen = detectionLog(s).get('trk9901');
+    const ir = seen?.get('ir-sat') ?? Number.POSITIVE_INFINITY;
+    const fylingdales = seen?.get('fylingdales') ?? Number.POSITIVE_INFINITY;
+    const ground = Math.min(
+      ...[...(seen ?? [])].filter(([id]) => id !== 'ir-sat' && id !== 'fylingdales').map(([, t]) => t),
+    );
+    expect(ir - 60).toBeLessThan(60);
+    expect(fylingdales).toBeGreaterThan(ir);
+    expect(ground - fylingdales).toBeGreaterThan(8 * 60);
+    const without = firstDetections({ ...s, sensors: s.sensors.filter((x) => x.kind !== 'infrared') });
+    expect((without.get('trk9901')?.t ?? 0) - ir).toBeGreaterThan(2 * 60);
+  });
+
+  it('charts the ballistic flight with its three phases and detections', () => {
+    const s = SCENARIOS[2];
+    if (!s) throw new Error('no scenario 03');
+    const v = profileVehicle(s, null);
+    expect(v?.id).toBe('trk9901');
+    if (!v) return;
+    const p = profileOf(s, v, detectionLog(s));
+    expect(p.bands.map((b) => b.phase)).toEqual(['boost', 'midcourse', 'reentry']);
+    expect(p.detections[0]?.names).toEqual(['Early-warning satellite (infrared, notional)']);
+    expect(profileVehicle(SCENARIOS[0] ?? s, null)).toBeNull();
+  });
 });
 
 describe('label placement', () => {
@@ -100,6 +129,12 @@ describe('label placement', () => {
     expect(
       overlaps(placed[0]?.box ?? { x: 0, y: 0, w: 0, h: 0 }, placed[1]?.box ?? { x: 0, y: 0, w: 0, h: 0 }),
     ).toBe(false);
+  });
+
+  it('keeps labels on the canvas when there is room', async () => {
+    const { placeLabels } = await import('../src/view/labels.ts');
+    const [placed] = placeLabels([label('edge', 190, 0)], { x: 0, y: 0, w: 200, h: 200 });
+    expect((placed?.box.x ?? 0) + (placed?.box.w ?? 0)).toBeLessThanOrEqual(200);
   });
 
   it('drops optional labels with nowhere to go', async () => {

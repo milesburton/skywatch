@@ -12,13 +12,15 @@ src/
     radar.ts     radar horizon, detection range, which domains a sensor sees
     orbit.ts     TLE parsing and satellite positions (SGP4 via satellite.js)
     route.ts     timed routes and racetracks from places and speeds
-    engine.ts    where everything is at time t, who sees whom, first detections
+    ballistic.ts ballistic missile flight: phases, height and ground track
+    engine.ts    where everything is at time t, who sees whom, the detection log
     model.ts     the types: vehicles, sensors, scenarios
   data/        sensors, scenarios and the TLE snapshot
   view/        drawing and panel text
     viewport.ts  Mercator framing, zoom and pan (d3-geo)
     draw.ts      draws one frame onto the canvas
-    labels.ts    places labels so they do not overlap
+    labels.ts    places labels so they do not overlap, on the canvas
+    profile.ts   the altitude-against-time panel
     summary.ts   the track list's wording
     theme.ts     colours and fonts
   main.ts      the page shell: state, controls, animation loop

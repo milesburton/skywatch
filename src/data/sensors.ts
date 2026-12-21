@@ -68,3 +68,16 @@ export const airborneRadar = (vehicleId: string, name: string): Sensor => ({
   mount: { type: 'vehicle', vehicleId, mastM: 0 },
   source: 'Airborne early warning aircraft; "over 600 km" (public figures)',
 });
+
+/**
+ * A notional infrared early-warning satellite in geostationary orbit over Africa. It sees the hot
+ * plume of a rocket under power, nothing else, and is placed for illustration only.
+ */
+export const EARLY_WARNING_SATELLITE: Sensor = {
+  id: 'ir-sat',
+  name: 'Early-warning satellite (infrared, notional)',
+  kind: 'infrared',
+  spec: { rangeKm: 45_000, domains: ['boost'] },
+  mount: { type: 'fixed', lon: 20, lat: 0, altM: 35_786_000 },
+  source: 'Notional geostationary infrared satellite, placed for illustration',
+};

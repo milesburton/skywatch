@@ -31,11 +31,17 @@ const spots = (l: Label): readonly Rect[] => [
   { x: l.x + l.gap, y: l.y - l.gap / 2 - l.h, w: l.w, h: l.h },
 ];
 
-export const placeLabels = <L extends Label>(labels: readonly L[]): readonly Placed<L>[] => {
+const inside = (r: Rect, area: Rect): boolean =>
+  r.x >= area.x && r.y >= area.y && r.x + r.w <= area.x + area.w && r.y + r.h <= area.y + area.h;
+
+/** Spots that would run off the area (the canvas) are only used when nothing else fits inside it. */
+export const placeLabels = <L extends Label>(labels: readonly L[], area?: Rect): readonly Placed<L>[] => {
   // Built up locally for speed (this runs every frame); nothing outside sees it change.
   const placed: Placed<L>[] = [];
   for (const l of [...labels].sort((a, b) => a.priority - b.priority)) {
-    const options = spots(l);
+    const all = spots(l);
+    const fitting = area ? all.filter((r) => inside(r, area)) : all;
+    const options = fitting.length > 0 ? fitting : all;
     const free = options.find((r) => !placed.some((p) => overlaps(r, p.box)));
     if (free || !l.optional) placed.push({ ...l, box: free ?? (options[0] as Rect) });
   }

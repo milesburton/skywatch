@@ -1,4 +1,5 @@
 import { type GeoProjection, geoMercator } from 'd3-geo';
+import type { Bounds } from '../sim/model.ts';
 
 /** The map's framing: the UK and its approaches, plus zoom and pan on top of that. */
 
@@ -12,23 +13,25 @@ export type Viewport = {
 };
 
 /** The default view: Iceland's coast to Denmark, Biscay to the Norwegian Sea. */
-const FRAME = {
+export const DEFAULT_BOUNDS: Bounds = { west: -16, south: 47, east: 14, north: 63 };
+
+const frameOf = (b: Bounds) => ({
   type: 'MultiPoint' as const,
   coordinates: [
-    [-16, 47],
-    [14, 47],
-    [-16, 63],
-    [14, 63],
+    [b.west, b.south],
+    [b.east, b.south],
+    [b.west, b.north],
+    [b.east, b.north],
   ],
-};
+});
 
-export const projectionFor = (v: Viewport): GeoProjection => {
+export const projectionFor = (v: Viewport, bounds: Bounds = DEFAULT_BOUNDS): GeoProjection => {
   const base = geoMercator().fitExtent(
     [
       [20, 20],
       [v.width - 20, v.height - 20],
     ],
-    FRAME,
+    frameOf(bounds),
   );
   const [tx, ty] = base.translate();
   const cx = v.width / 2;

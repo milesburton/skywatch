@@ -1,7 +1,7 @@
 import type { Scenario, Vehicle } from '../sim/model.ts';
 import { parseTles } from '../sim/orbit.ts';
 import { racetrack, route } from '../sim/route.ts';
-import { airborneRadar, FIXED_SENSORS, shipRadar } from './sensors.ts';
+import { airborneRadar, EARLY_WARNING_SATELLITE, FIXED_SENSORS, shipRadar } from './sensors.ts';
 import tleText from './tle-snapshot.txt?raw';
 
 /**
@@ -239,5 +239,26 @@ export const SCENARIOS: readonly Scenario[] = [
       shipRadar('d35', 'D35 (destroyer)'),
     ],
     objective: { label: 'OBJ-01 · NOTIONAL COASTAL TARGET', lon: -1.95, lat: 57.3 },
+  },
+  {
+    id: '03',
+    title: 'Ballistic warning',
+    brief:
+      'A notional ballistic missile launch far to the north-east. The infrared satellite sees the plume within seconds; Fylingdales tracks it through space; ground radars only see the last moments.',
+    epoch: '2026-12-21T06:20:00Z',
+    durationS: 1080,
+    vehicles: [
+      ...civilTraffic.slice(0, 3),
+      {
+        id: 'trk9901',
+        callsign: 'TRK 9901',
+        kind: 'ballistic-missile',
+        affiliation: 'unknown',
+        motion: { type: 'ballistic', spec: { launch: [55, 65], target: [-1.5, 52.5], launchT: 60 } },
+      },
+    ],
+    sensors: [...FIXED_SENSORS, EARLY_WARNING_SATELLITE],
+    objective: { label: 'OBJ-02 · NOTIONAL INLAND TARGET', lon: -1.5, lat: 52.5 },
+    bounds: { west: -16, south: 47, east: 66, north: 70 },
   },
 ];

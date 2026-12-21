@@ -15,6 +15,7 @@ Scenarios live in `src/data/scenarios.ts`. Each is a plain object:
   vehicles: [/* … */],
   sensors: [...FIXED_SENSORS],    // plus any carried by vehicles
   objective: { label: 'OBJ-01 · …', lon: -1.9, lat: 57.3 },  // optional
+  bounds: { west: -16, south: 47, east: 66, north: 70 },     // optional map area
 }
 ```
 
@@ -36,6 +37,10 @@ descends steadily.
 ```
 
 - `racetrack(a, b, speedKmh, endT)` flies back and forth between two points, as airborne radars do.
+- A ballistic missile needs only its launch point, target and launch time:
+  `motion: { type: 'ballistic', spec: { launch: [55, 65], target: [-1.5, 52.5], launchT: 60 } }`
+  with `kind: 'ballistic-missile'`. Flight time and peak height follow the rules on
+  [Ballistic missiles](/concepts/ballistic/); `flightS` and `apogeeKm` override them.
 - Satellites come from the TLE snapshot: `satellites(['ISS (ZARYA)', 'GPS '])` adds every satellite
   whose name starts with one of those strings.
 
@@ -43,7 +48,8 @@ descends steadily.
 
 `FIXED_SENSORS` are the ground radars. To give a vehicle a radar, add the vehicle and its sensor:
 `shipRadar('d35', 'D35 (destroyer)')` puts a radar 30 m up the ship's mast;
-`airborneRadar('aew1', 'AEW 1 (airborne radar)')` puts one on an aircraft. A sensor never reports
+`airborneRadar('aew1', 'AEW 1 (airborne radar)')` puts one on an aircraft.
+`EARLY_WARNING_SATELLITE` adds the notional infrared satellite, which sees only missiles under power. A sensor never reports
 the vehicle carrying it.
 
 ## Rules

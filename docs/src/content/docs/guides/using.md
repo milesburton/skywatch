@@ -12,7 +12,7 @@ description: The controls, what the symbols mean, and how to share a view.
   warning times are worked out again straight away.
 - **Timeline**: play or pause, choose a speed (1× to 60×), or drag to any moment.
 - **Map**: scroll to zoom, drag to pan.
-- **Tracks**: click one to bring its label forward on the map.
+- **Tracks**: click one to bring its label forward on the map and chart its altitude.
 
 ## Symbols
 
@@ -26,6 +26,8 @@ description: The controls, what the symbols mean, and how to share a view.
 | Red box round a track | Seen by at least one sensor now |
 | Dashed label, "UNSEEN" | Not seen by any sensor now |
 | Orange crosshair | The objective in a scenario |
+| Orange circle | Launch point of a ballistic missile (notional) |
+| Dashed red line, red cross | Predicted ground track and impact point of a ballistic missile that has been seen |
 
 Colours: white for civil traffic, blue for friendly, orange for unknown.
 
@@ -35,8 +37,20 @@ Unknown tracks come first. Each shows who sees it now, when and by which sensor 
 and for unknown tracks the **warning time**: how long between first being seen and reaching the end
 of its route.
 
+## The altitude panel
+
+A flat map cannot show height, so a panel at the top left charts the altitude of one track over its
+whole flight: the selected track, or the scenario's ballistic missile if none is selected. The solid
+line is the flight so far, the dashed line what is to come, and the white line now. For ballistic
+missiles the background shows the boost, midcourse and re-entry phases, and the dotted line marks
+100 km, where space begins. A red line marks the moment each sensor first saw the track. See
+[Ballistic missiles](/concepts/ballistic/).
+
+For ballistic missiles the track list also gives the phase and the predicted impact time.
+
 ## Sharing a view
 
 The address can open a scenario at a moment and coverage height:
-`?scenario=02&t=1500&alt=30` opens scenario 02, 25 minutes in, with coverage for a 30 m target.
+`?scenario=02&t=1500&alt=30` opens scenario 02, paused 25 minutes in, with coverage for a 30 m
+target. Without `t` the scenario plays from the start.
 `alt` takes 30, 300, 3000 or 10000.

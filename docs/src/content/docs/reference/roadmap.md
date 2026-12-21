@@ -11,12 +11,14 @@ description: What is done and what comes next.
 - First-seen and warning times; sensors can be switched off.
 - Scenarios 01 (quiet skies) and 02 (low-level incursion).
 
-## Milestone 2: ballistic missiles and space warning (next)
+## Milestone 2: ballistic missiles and space warning (done)
 
-- Ballistic trajectories: boost, a space arc peaking above 1,000 km, re-entry.
-- Space-based infrared early warning that sees launches.
-- A side panel showing altitude against time, since a flat map cannot.
-- A scenario showing the warning timeline: launch detected, tracked over the horizon, impact time.
+- Ballistic trajectories: boost, an arc through space, re-entry
+  ([Ballistic missiles](/concepts/ballistic/)).
+- A notional infrared early-warning satellite that sees launches.
+- An altitude-against-time panel, since a flat map cannot show height.
+- Predicted ground track and impact point once a missile has been seen.
+- Scenario 03 (ballistic warning), with a test that the satellite adds minutes of warning.
 
 ## Later
 

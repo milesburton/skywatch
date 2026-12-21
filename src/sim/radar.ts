@@ -8,15 +8,26 @@ import { distanceKm, type LonLat, type Position } from './geo.ts';
 export const horizonKm = (sensorAltM: number, targetAltM: number): number =>
   4.12 * (Math.sqrt(Math.max(0, sensorAltM)) + Math.sqrt(Math.max(0, targetAltM)));
 
-/** What a sensor can look for: aircraft and cruise missiles, ships, or objects in space. */
-export type Domain = 'air' | 'surface' | 'space';
+/**
+ * What a sensor can look for: aircraft and cruise missiles, ships, objects in space, or the hot
+ * plume of a rocket climbing under power (which infrared satellites see).
+ */
+export type Domain = 'air' | 'surface' | 'space' | 'boost';
 
 /** Above this a target counts as being in space (the Kármán line). */
 export const SPACE_ALT_M = 100_000;
 
-/** Ships are always surface targets; anything else counts as space once above the Kármán line. */
-export const domainOf = (isShip: boolean, altM: number): Domain =>
-  isShip ? 'surface' : altM >= SPACE_ALT_M ? 'space' : 'air';
+/** A rocket's plume is only clear of cloud and visible from orbit above about this height. */
+export const PLUME_VISIBLE_ALT_M = 10_000;
+
+/**
+ * What kind of target something is. Ships are surface targets; anything else is in space above the
+ * Kármán line, otherwise in the air. A rocket under power is also a boost target once clear of cloud.
+ */
+export const domainsOf = (isShip: boolean, altM: number, underPower = false): readonly Domain[] => {
+  const base: Domain = isShip ? 'surface' : altM >= SPACE_ALT_M ? 'space' : 'air';
+  return underPower && altM >= PLUME_VISIBLE_ALT_M ? [base, 'boost'] : [base];
+};
 
 export type SensorSpec = {
   /** The furthest the radar reaches against a typical target, line of sight permitting (km). */
@@ -37,9 +48,9 @@ export const canDetect = (
   spec: SensorSpec,
   sensor: Position,
   target: Position,
-  targetDomain: Domain,
+  targetDomains: readonly Domain[],
 ): boolean => {
-  if (!spec.domains.includes(targetDomain)) return false;
+  if (!spec.domains.some((d) => targetDomains.includes(d))) return false;
   const at: LonLat = [sensor.lon, sensor.lat];
   const groundKm = distanceKm(at, [target.lon, target.lat]);
   const slantKm = Math.hypot(groundKm, (target.altM - sensor.altM) / 1000);
