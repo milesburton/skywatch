@@ -16,6 +16,7 @@ export default defineConfig({
             { label: 'Layered defence', slug: 'concepts/layers' },
             { label: 'Satellites and space', slug: 'concepts/space' },
             { label: 'Ballistic missiles', slug: 'concepts/ballistic' },
+            { label: 'Fighter reaction time', slug: 'concepts/reaction' },
             { label: 'The Mercator map', slug: 'concepts/mercator' },
           ],
         },

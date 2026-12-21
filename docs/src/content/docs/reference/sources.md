@@ -41,6 +41,14 @@ countries' cover overlaps the UK's; they are not where real radars are.
 | Destroyer radar | 30 m above the ship | 400 km | Public figures for air-defence destroyers |
 | Airborne radar | The aircraft's altitude (9,000 m in scenario 02) | 600 km | Public "over 600 km" figures for airborne early warning aircraft |
 
+## Fighters
+
+| Item | Value | Source |
+|---|---|---|
+| QRA base | RAF Lossiemouth, 57.71° N, 3.34° W | RAF public pages on Quick Reaction Alert; position from Wikipedia |
+| Delay to set off | 10 min from base, 1 min from patrol | Notional |
+| Transit speed | 1,100 km/h | Notional round figure |
+
 ## Map and orbits
 
 - Coastlines: [Natural Earth](https://www.naturalearthdata.com/) 1:50m (public domain), via the

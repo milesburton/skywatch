@@ -1,4 +1,5 @@
 import { arrivalTime, type FirstDetection, type Frame, phaseAt } from '../sim/engine.ts';
+import type { InterceptPlan } from '../sim/intercept.ts';
 import type { Affiliation, Scenario, VehicleKind } from '../sim/model.ts';
 import type { Pass } from '../sim/passes.ts';
 
@@ -14,6 +15,7 @@ export const KIND_LABELS: Readonly<Record<VehicleKind, string>> = {
   warship: 'Warship',
   satellite: 'Satellite',
   'ballistic-missile': 'Ballistic missile',
+  aircraft: 'Aircraft',
 };
 
 const PHASE_LABELS = { boost: 'boost', midcourse: 'midcourse', reentry: 're-entry' } as const;
@@ -73,11 +75,46 @@ export const passText = (
   return `Does not pass over ${site} in this scenario`;
 };
 
+/** For a track fighters are sent to, or for one of those fighters: the reaction, in words. */
+export const reactionText = (
+  scenario: Scenario,
+  vehicleId: string,
+  plans: readonly InterceptPlan[],
+): string | null => {
+  const callsign = (id: string): string => scenario.vehicles.find((v) => v.id === id)?.callsign ?? id;
+  const own = plans.find((p) => p.responder.id === vehicleId);
+  if (own) {
+    const r = own.responder;
+    const off =
+      own.launchT === null
+        ? null
+        : r.from.type === 'base'
+          ? `Scrambled from ${r.from.name} ${clock(own.launchT)}`
+          : `Left patrol ${clock(own.launchT)}`;
+    if (!off) return `Waiting for ${callsign(r.target)} to be seen`;
+    return own.interceptT === null
+      ? `${off} · does not reach ${callsign(r.target)} in this scenario`
+      : `${off} · reaches ${callsign(r.target)} ${clock(own.interceptT)}`;
+  }
+  const chasing = plans.filter((p) => p.responder.target === vehicleId);
+  if (chasing.length === 0) return null;
+  const reached = chasing
+    .filter((p) => p.interceptT !== null)
+    .sort((a, b) => (a.interceptT ?? 0) - (b.interceptT ?? 0))[0];
+  if (!reached || reached.interceptT === null) return 'No fighter reaches it in this scenario';
+  const after =
+    reached.detectT === null
+      ? ''
+      : `, ${Math.round((reached.interceptT - reached.detectT) / 60)} min after first seen`;
+  return `First reached by ${reached.responder.callsign} ${clock(reached.interceptT)}${after}`;
+};
+
 export const trackRows = (
   scenario: Scenario,
   frame: Frame,
   firstSeen: ReadonlyMap<string, FirstDetection | null>,
   passes: readonly Pass[] = [],
+  plans: readonly InterceptPlan[] = [],
 ): readonly TrackRow[] => {
   const name = (id: string): string => scenario.sensors.find((s) => s.id === id)?.name ?? id;
   return [...frame.contacts]
@@ -89,14 +126,17 @@ export const trackRows = (
       const arrival = arrivalTime(v);
       const phase = phaseAt(v, frame.t);
       const lead = v.motion.type === 'ballistic' && arrival !== null ? `Impact ${clock(arrival)} · ` : '';
+      const reaction = reactionText(scenario, v.id, plans);
       const warning =
-        v.swathKm !== undefined
-          ? passText(scenario, v.id, passes, frame.t)
-          : v.affiliation !== 'unknown' || arrival === null
-            ? null
-            : first === null
-              ? `${lead}Not seen before arrival`
-              : `${lead}${Math.round((arrival - first.t) / 60)} min warning before arrival`;
+        reaction !== null
+          ? reaction
+          : v.swathKm !== undefined
+            ? passText(scenario, v.id, passes, frame.t)
+            : v.affiliation !== 'unknown' || arrival === null
+              ? null
+              : first === null
+                ? `${lead}Not seen before arrival`
+                : `${lead}${Math.round((arrival - first.t) / 60)} min warning before arrival`;
       return {
         id: v.id,
         callsign: v.callsign,

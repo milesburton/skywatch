@@ -2,11 +2,12 @@ import { type GeoPermissibleObjects, type GeoProjection, geoCircle, geoPath } fr
 import { impactTime, type Phase } from '../sim/ballistic.ts';
 import type { DetectionLog, FirstDetection, Frame } from '../sim/engine.ts';
 import { bearingDeg, destination, kmToArcDeg, type LonLat, type Position } from '../sim/geo.ts';
+import type { InterceptPlan } from '../sim/intercept.ts';
 import type { Affiliation, Scenario, Sensor, Vehicle } from '../sim/model.ts';
 import { covers, type Pass } from '../sim/passes.ts';
 import { detectionRangeKm } from '../sim/radar.ts';
 import { type Label, placeLabels as place } from './labels.ts';
-import { drawPasses, drawProfile, profileOf, profileVehicle } from './profile.ts';
+import { drawPasses, drawProfile, drawReactions, profileOf, profileVehicle } from './profile.ts';
 import { clock } from './summary.ts';
 import { font, THEME } from './theme.ts';
 
@@ -36,6 +37,8 @@ export type Scene = {
   readonly swaths: ReadonlyMap<string, Trail>;
   /** Imaging passes over the objective. */
   readonly passes: readonly Pass[];
+  /** Fighters sent to tracks: when they set off and where they meet them. */
+  readonly plans: readonly InterceptPlan[];
 };
 
 const PHASE_TAG: Readonly<Record<Phase, string>> = {
@@ -497,6 +500,77 @@ const predictedImpacts = (ctx: Ctx, s: Scene): readonly MapLabel[] =>
       : labels;
   });
 
+/** Fighter bases, and once a fighter is on its way, a dashed line to where it will meet the track. */
+const reactions = (ctx: Ctx, s: Scene): readonly MapLabel[] => {
+  const p = s.projection;
+  const bases = (s.scenario.responders ?? []).flatMap((r) => {
+    if (r.from.type !== 'base') return [];
+    const xy = p([r.from.lon, r.from.lat]);
+    if (!xy) return [];
+    ctx.strokeStyle = THEME.friendly;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(xy[0] - 5.5, xy[1] - 5.5, 11, 11);
+    ctx.beginPath();
+    ctx.moveTo(xy[0] - 3, xy[1]);
+    ctx.lineTo(xy[0] + 3, xy[1]);
+    ctx.stroke();
+    return [
+      mapLabel(ctx, {
+        text: `${r.from.name.toUpperCase()} · QRA`,
+        x: xy[0],
+        y: xy[1],
+        gap: 10,
+        colour: THEME.friendly,
+        boxed: false,
+        seen: true,
+        filled: false,
+        priority: 1,
+      }),
+    ];
+  });
+  const meets = s.plans.flatMap((plan) => {
+    const { launchT, interceptT, point } = plan;
+    if (launchT === null || interceptT === null || !point || s.frame.t < launchT || s.frame.t > interceptT)
+      return [];
+    const at = p([point[0], point[1]]);
+    const fighter = s.frame.contacts.find((c) => c.vehicle.id === plan.responder.id);
+    const from = fighter ? p([fighter.position.lon, fighter.position.lat]) : null;
+    if (!at) return [];
+    if (from) {
+      ctx.strokeStyle = THEME.friendly;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(from[0], from[1]);
+      ctx.lineTo(at[0], at[1]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.strokeStyle = THEME.friendly;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(at[0] - 5, at[1] - 5);
+    ctx.lineTo(at[0] + 5, at[1] + 5);
+    ctx.moveTo(at[0] + 5, at[1] - 5);
+    ctx.lineTo(at[0] - 5, at[1] + 5);
+    ctx.stroke();
+    return [
+      mapLabel(ctx, {
+        text: `MEETS ${plan.responder.callsign} · ${clock(interceptT)}`,
+        x: at[0],
+        y: at[1],
+        gap: 9,
+        colour: THEME.friendly,
+        boxed: false,
+        seen: true,
+        filled: false,
+        priority: 0,
+      }),
+    ];
+  });
+  return [...bases, ...meets];
+};
+
 const PROFILE_W = 400;
 const PROFILE_H = 170;
 
@@ -517,9 +591,15 @@ export const drawScene = (ctx: Ctx, s: Scene): void => {
   const sites = s.frame.sensors.flatMap(({ sensor, position }) => sensorMark(ctx, s, sensor, position));
   const target = objective(ctx, s);
   const impacts = predictedImpacts(ctx, s);
+  const reacts = reactions(ctx, s);
   for (const c of s.frame.contacts) trailLine(ctx, s, c.vehicle, s.trails.get(c.vehicle.id) ?? []);
   const tags = s.frame.contacts.flatMap((c) => contactMark(ctx, s, c.vehicle, c.position, c.seenBy));
-  for (const l of place([...target, ...impacts, ...tags, ...sites], { x: 0, y: 0, w: s.width, h: s.height }))
+  for (const l of place([...target, ...impacts, ...reacts, ...tags, ...sites], {
+    x: 0,
+    y: 0,
+    w: s.width,
+    h: s.height,
+  }))
     drawLabel(ctx, l);
   const v = profileVehicle(s.scenario, s.selected);
   const roomy = s.width > PROFILE_W + 40 && s.height > PROFILE_H + 120;
@@ -532,5 +612,12 @@ export const drawScene = (ctx: Ctx, s: Scene): void => {
     });
   } else if (roomy && s.passes.length > 0) {
     drawPasses(ctx, s.scenario, s.passes, s.frame.t, { x: 16, y: 52, w: PROFILE_W, h: 96 });
+  } else if (roomy && s.plans.length > 0) {
+    drawReactions(ctx, s.scenario, s.plans, s.frame.t, {
+      x: 16,
+      y: 52,
+      w: PROFILE_W,
+      h: 52 + 30 * s.plans.length,
+    });
   }
 };

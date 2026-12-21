@@ -11,7 +11,8 @@ export type VehicleKind =
   | 'ship'
   | 'warship'
   | 'satellite'
-  | 'ballistic-missile';
+  | 'ballistic-missile'
+  | 'aircraft';
 
 /** Who a track belongs to, which decides its colour: white for civil, orange for the one that matters. */
 export type Affiliation = 'civil' | 'friendly' | 'unknown';
@@ -57,6 +58,22 @@ export type Sensor = {
 
 export type Objective = { readonly label: string; readonly lon: number; readonly lat: number };
 
+/**
+ * A fighter that responds to a track: from a base on quick reaction alert, or by leaving a patrol.
+ * delayS is the time from first detection to setting off; speedKmh its notional transit speed.
+ */
+export type Responder = {
+  readonly id: string;
+  readonly callsign: string;
+  /** The vehicle id it is sent to. */
+  readonly target: string;
+  readonly from:
+    | { readonly type: 'base'; readonly name: string; readonly lon: number; readonly lat: number }
+    | { readonly type: 'patrol'; readonly vehicleId: string };
+  readonly delayS: number;
+  readonly speedKmh: number;
+};
+
 /** A map area to open the scenario on, in degrees. */
 export type Bounds = {
   readonly west: number;
@@ -78,4 +95,5 @@ export type Scenario = {
   readonly objective?: Objective;
   /** Where the map opens; the UK and its approaches when left out. */
   readonly bounds?: Bounds;
+  readonly responders?: readonly Responder[];
 };

@@ -1,5 +1,6 @@
 import { ballisticState, impactTime, type Phase } from '../sim/ballistic.ts';
 import { type DetectionLog, vehiclePosition } from '../sim/engine.ts';
+import type { InterceptPlan } from '../sim/intercept.ts';
 import type { Scenario, Vehicle } from '../sim/model.ts';
 import type { Pass } from '../sim/passes.ts';
 import { SPACE_ALT_M } from '../sim/radar.ts';
@@ -219,6 +220,79 @@ export const drawPasses = (
   ctx.beginPath();
   ctx.moveTo(xOf(now) + 0.5, plot.y - 4);
   ctx.lineTo(xOf(now) + 0.5, plot.y + plot.h + 4);
+  ctx.stroke();
+  ctx.restore();
+};
+
+/**
+ * Reaction time, one row per fighter: waiting for the track to be seen, getting going, flying out,
+ * and the moment it reaches the track.
+ */
+export const drawReactions = (
+  ctx: CanvasRenderingContext2D,
+  scenario: Scenario,
+  plans: readonly InterceptPlan[],
+  now: number,
+  box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number },
+): void => {
+  const target = scenario.vehicles.find((v) => v.id === plans[0]?.responder.target)?.callsign ?? '';
+  const plot = { x: box.x + 62, y: box.y + 30, w: box.w - 74, h: box.h - 52 };
+  const end = scenario.durationS;
+  const xOf = (t: number): number => plot.x + (Math.min(end, Math.max(0, t)) / Math.max(1, end)) * plot.w;
+  const rowH = plot.h / Math.max(1, plans.length);
+  ctx.save();
+  ctx.fillStyle = 'rgba(11, 13, 16, 0.9)';
+  ctx.fillRect(box.x, box.y, box.w, box.h);
+  ctx.strokeStyle = THEME.coast;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(box.x + 0.5, box.y + 0.5, box.w - 1, box.h - 1);
+  ctx.letterSpacing = '1px';
+  ctx.font = font(10, 600);
+  ctx.fillStyle = THEME.label;
+  ctx.fillText(`REACTION TIME · ${target}`, box.x + 10, box.y + 16);
+  ctx.font = font(8);
+  for (const [i, p] of plans.entries()) {
+    const y = plot.y + i * rowH + 4;
+    const h = rowH - 10;
+    ctx.fillStyle = THEME.label;
+    ctx.fillText(p.responder.callsign, box.x + 10, y + h / 2 + 3);
+    const seg = (from: number | null, to: number | null, colour: string): void => {
+      if (from === null) return;
+      const x0 = xOf(from);
+      ctx.fillStyle = colour;
+      ctx.fillRect(x0, y, Math.max(1, xOf(to ?? end) - x0), h);
+    };
+    seg(0, p.detectT, 'rgba(120, 130, 145, 0.18)');
+    seg(p.detectT, p.launchT, 'rgba(240, 136, 62, 0.55)');
+    seg(p.launchT, p.interceptT, 'rgba(127, 180, 220, 0.6)');
+    if (p.interceptT !== null) {
+      ctx.fillStyle = THEME.white;
+      ctx.fillRect(xOf(p.interceptT) - 1, y - 2, 2, h + 4);
+      if (p.detectT !== null) {
+        const text = `+${Math.round((p.interceptT - p.detectT) / 60)} MIN`;
+        const tx = Math.min(xOf(p.interceptT) + 4, plot.x + plot.w - ctx.measureText(text).width);
+        ctx.fillText(text, tx, y + h / 2 + 3);
+      }
+    }
+  }
+  ctx.fillStyle = THEME.labelDim;
+  const legend = [
+    ['NOT SEEN', 'rgba(120, 130, 145, 0.5)'],
+    ['GETTING GOING', THEME.unknown],
+    ['FLYING OUT', THEME.friendly],
+  ] as const;
+  legend.reduce((x, [text, colour]) => {
+    ctx.fillStyle = colour;
+    ctx.fillRect(x, box.y + box.h - 13, 6, 6);
+    ctx.fillStyle = THEME.labelDim;
+    ctx.fillText(text, x + 10, box.y + box.h - 7);
+    return x + 22 + ctx.measureText(text).width;
+  }, plot.x);
+  ctx.strokeStyle = THEME.white;
+  ctx.globalAlpha = 0.6;
+  ctx.beginPath();
+  ctx.moveTo(xOf(now) + 0.5, plot.y - 4);
+  ctx.lineTo(xOf(now) + 0.5, plot.y + plot.h);
   ctx.stroke();
   ctx.restore();
 };

@@ -27,7 +27,14 @@ description: What is done and what comes next.
 - Scenario 04 (eyes overhead), with a test that the passes are found and that Fylingdales tracks
   each satellite before it reaches the site.
 
+## Milestone 4: fighter reaction time (done)
+
+- Responders: fighters on quick reaction alert at a base, or on patrol, sent to an unknown track
+  once it is first seen ([Fighter reaction time](/concepts/reaction/)).
+- Earliest-meeting-point intercepts, drawn on the map, with a reaction-time panel.
+- Scenario 05 (quick reaction), with tests that the patrol arrives well before the scrambled fighter
+  and that losing the northern radar delays everything.
+
 ## Later
 
-- Fighter patrols and ground-based air defence engagement zones.
 - Placing your own sensors and launching your own scenarios.

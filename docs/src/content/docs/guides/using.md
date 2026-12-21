@@ -29,6 +29,8 @@ description: The controls, what the symbols mean, and how to share a view.
 | Orange circle | Launch point of a ballistic missile (notional) |
 | Pale blue strip | The ground an imaging satellite pictures; brighter where it has just passed |
 | Blue dashed ring on the objective | An imaging satellite is over it now |
+| Blue square | A fighter base holding quick reaction alert |
+| Dashed blue line, blue cross | A fighter on its way, and where it will meet the track |
 | Dashed red line, red cross | Predicted ground track and impact point of a ballistic missile that has been seen |
 
 Colours: white for civil traffic, blue for friendly, orange for unknown.
@@ -49,6 +51,9 @@ missiles the background shows the boost, midcourse and re-entry phases, and the 
 [Ballistic missiles](/concepts/ballistic/).
 
 For ballistic missiles the track list also gives the phase and the predicted impact time.
+
+The same corner shows an imaging-pass timeline in scenario 04, and a reaction-time panel in
+scenario 05 (see [Fighter reaction time](/concepts/reaction/)).
 
 ## Sharing a view
 

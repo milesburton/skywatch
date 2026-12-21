@@ -1,0 +1,50 @@
+---
+title: Fighter reaction time
+description: How long it takes from first seeing an unknown aircraft to having a fighter alongside it.
+---
+
+Seeing an unknown aircraft is only the start. Air policing means sending a fighter to identify it,
+and how long that takes is the sum of three parts:
+
+1. **Detection**: when a radar first sees the track. Everything waits for this.
+2. **Getting going**: a fighter on the ground at a **Quick Reaction Alert** (QRA) base must be
+   scrambled, started and launched; a fighter already on **patrol** (a combat air patrol, CAP) only
+   has to turn.
+3. **Flying out**: the transit from where the fighter starts to where it can meet the track.
+
+The RAF publicly describes keeping fighters on QRA at RAF Lossiemouth in Scotland and RAF Coningsby
+in Lincolnshire. Skywatch uses Lossiemouth's position. The delays and speeds below are round,
+notional figures for teaching, not anyone's real readiness or performance.
+
+## The model
+
+`src/sim/intercept.ts` works it out for each **responder** in a scenario:
+
+- The responder waits for the track's first detection (from the same detection log as the rest of
+  Skywatch, so switching a sensor off changes it).
+- It sets off after its delay: 10 minutes for QRA, 1 minute for a fighter on patrol (notional).
+- It flies straight at a notional 1,100 km/h to the **earliest point where it can meet the track**:
+  the first moment the track is within the distance the fighter could have flown since setting
+  off, checked every 5 seconds.
+- From there it stays with the track to the end of the scenario.
+
+It ignores climb, fuel, tankers, weather and the time to identify the aircraft once alongside.
+
+## Scenario 05: Quick reaction
+
+An unknown aircraft (TRK 4401) comes south-west from the Norwegian Sea at 10,000 m, passing north of
+Shetland and west of the Hebrides. A fighter (CAP 1) is on patrol north of Scotland; another (QRA 1)
+is on alert at RAF Lossiemouth.
+
+| | First seen | Sets off | Reaches the track | After first seen |
+|---|---|---|---|---|
+| CAP 1, on patrol | T+07:40 (RRH Saxa Vord) | T+08:40 | T+28:00 | 20 min |
+| QRA 1, from base | T+07:40 | T+17:40 | T+40:05 | 32 min |
+
+The patrol saves twelve minutes. Detection matters even more: switch off RRH Saxa Vord under
+**Sensors** and the track is first seen at T+45:30, and neither fighter reaches it within the hour.
+Tests check both lessons.
+
+On the map, the QRA base is a blue square; once a fighter sets off, a dashed blue line runs to the
+point where it will meet the track, marked with a blue cross and time. The **reaction time** panel
+at the top left shows each fighter's three parts as coloured bars.

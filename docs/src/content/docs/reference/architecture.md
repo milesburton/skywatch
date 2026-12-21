@@ -14,6 +14,7 @@ src/
     route.ts     timed routes and racetracks from places and speeds
     ballistic.ts ballistic missile flight: phases, height and ground track
     passes.ts    when an imaging satellite's swath covers a place
+    intercept.ts fighter responses: when they set off and where they meet a track
     engine.ts    where everything is at time t, who sees whom, the detection log
     model.ts     the types: vehicles, sensors, scenarios
   data/        sensors, scenarios and the TLE snapshot
@@ -21,7 +22,7 @@ src/
     viewport.ts  Mercator framing, zoom and pan (d3-geo)
     draw.ts      draws one frame onto the canvas
     labels.ts    places labels so they do not overlap, on the canvas
-    profile.ts   the altitude panel and the imaging-pass timeline
+    profile.ts   the altitude panel, imaging-pass timeline and reaction-time panel
     summary.ts   the track list's wording
     theme.ts     colours and fonts
   main.ts      the page shell: state, controls, animation loop

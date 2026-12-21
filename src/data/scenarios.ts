@@ -286,4 +286,61 @@ export const SCENARIOS: readonly Scenario[] = [
     sensors: FIXED_SENSORS,
     objective: { label: 'OBJ-03 · NOTIONAL SITE', lon: 1.0, lat: 52.2 },
   },
+  {
+    id: '05',
+    title: 'Quick reaction',
+    brief:
+      'An unknown aircraft comes down from the north. A fighter already on patrol reaches it long before one scrambled from base: reaction time is detection, plus getting airborne, plus the flight out.',
+    epoch: '2026-12-21T06:20:00Z',
+    durationS: 3600,
+    vehicles: [
+      ...civilTraffic.slice(0, 2),
+      {
+        id: 'trk4401',
+        callsign: 'TRK 4401',
+        kind: 'aircraft',
+        affiliation: 'unknown',
+        motion: {
+          type: 'route',
+          waypoints: route(
+            [
+              [4, 66, 10000],
+              [-2, 62.5, 10000],
+              [-8, 59.5, 10000],
+              [-12, 56, 10000],
+            ],
+            800,
+            -600,
+          ),
+        },
+      },
+      {
+        id: 'cap1',
+        callsign: 'CAP 1',
+        kind: 'fighter',
+        affiliation: 'friendly',
+        motion: { type: 'route', waypoints: racetrack([-3.5, 59.2, 9000], [-0.5, 59.2, 9000], 800, 3600) },
+      },
+    ],
+    sensors: FIXED_SENSORS,
+    bounds: { west: -16, south: 52, east: 12, north: 67 },
+    responders: [
+      {
+        id: 'cap1',
+        callsign: 'CAP 1',
+        target: 'trk4401',
+        from: { type: 'patrol', vehicleId: 'cap1' },
+        delayS: 60,
+        speedKmh: 1100,
+      },
+      {
+        id: 'qra1',
+        callsign: 'QRA 1',
+        target: 'trk4401',
+        from: { type: 'base', name: 'RAF Lossiemouth', lon: -3.34, lat: 57.71 },
+        delayS: 600,
+        speedKmh: 1100,
+      },
+    ],
+  },
 ];

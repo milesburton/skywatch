@@ -53,6 +53,14 @@ descends steadily.
 `EARLY_WARNING_SATELLITE` adds the notional infrared satellite, which sees only missiles under power. A sensor never reports
 the vehicle carrying it.
 
+## Responders
+
+`responders` sends fighters to a track once it is first seen. A responder starts from a base
+(`from: { type: 'base', name, lon, lat }`) or from a patrol vehicle already in the scenario
+(`from: { type: 'patrol', vehicleId }`, with `id` set to that vehicle's id). Give it a `target`
+vehicle id, a `delayS` before it sets off and a `speedKmh`. Skywatch adds the fighters' flights
+itself; see [Fighter reaction time](/concepts/reaction/).
+
 ## Rules
 
 - Keep everything notional: invented callsigns and routes, no depiction of real events.
