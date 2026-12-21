@@ -83,6 +83,6 @@ scenario 05 (see [Fighter reaction time](/concepts/reaction/)).
 The address can open a scenario at a moment and coverage height:
 `?scenario=02&t=1500&alt=30` opens scenario 02, paused 25 minutes in, with coverage for a 30 m
 target. Without `t` the scenario plays from the start. Your sensors are kept in the address as
-`add=h:1.50,60.30;m:-6.20,58.60` (`m` coastal, `h` hilltop, `s` space-watching, then latitude and
+`add=h:1.50,60.30;m:-6.20,58.60` (`m` coastal, `h` hilltop, `s` space-watching, then
 longitude and latitude), so copying the address shares them.
 `alt` takes 30, 300, 3000 or 10000.
