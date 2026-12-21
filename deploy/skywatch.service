@@ -1,5 +1,5 @@
 [Unit]
-Description=Skywatch static site (skywatch.home.arpa)
+Description=Skywatch static site
 After=network.target
 
 [Service]

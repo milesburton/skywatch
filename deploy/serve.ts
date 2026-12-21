@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import path from 'node:path';
 
 /**
- * Serves the built app (dist/) behind the homelab's Caddy. No dependencies: Node runs this file
+ * Serves the built app (dist/) behind a reverse proxy. No dependencies: Node runs this file
  * directly. See the "Hosting" page of the docs.
  */
 

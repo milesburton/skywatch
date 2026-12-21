@@ -10,4 +10,5 @@ TypeScript + canvas, no server. Docs (Starlight) in `docs/`.
   notional continental sites, invented scenarios. No real events, no performance data.
 - Every scenario should teach one thing and have a test that checks it.
 - Explanations go in `docs/`, code comments stay short.
-- Repo is private until Miles says otherwise. Hosted LAN only (skywatch.home.arpa); deploy with `npm run deploy`.
+- Public repo (MIT). Every push to main deploys to GitHub Pages (milesburton.com/skywatch/). Keep homelab
+  specifics (hosts, addresses, internal names) out of this repo: they belong in homelab-docs.

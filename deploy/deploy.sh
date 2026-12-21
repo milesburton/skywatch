@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Builds Skywatch and copies it to the homelab host. See docs: guides/hosting.
+# Builds Skywatch and copies it to a self-hosted server. See docs: guides/hosting.
 set -euo pipefail
-HOST="${SKYWATCH_HOST:-miles@192.168.1.170}"
+HOST="${SKYWATCH_HOST:?set SKYWATCH_HOST to user@host}"
 cd "$(dirname "$0")/.."
 npm run build
 rsync -a --delete dist/ "$HOST:skywatch/dist/"
