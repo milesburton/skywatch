@@ -1,7 +1,7 @@
 {
   "name": "skywatch",
   "version": "0.1.0",
-  "description": "How radar and other sensors watch the skies, seas and space around the UK and western Europe: an educational simulation",
+  "description": "How radar, ADS-B, AIS and other sensors watch the skies, seas and space over Europe: an educational simulation",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

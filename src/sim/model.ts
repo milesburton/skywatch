@@ -39,9 +39,23 @@ export type Vehicle = {
   readonly motion: Motion;
   /** For imaging satellites: the width of the strip of ground they picture, km. */
   readonly swathKm?: number;
+  /** For ships: the class, and the AIS identity it broadcasts (null when its AIS is off). */
+  readonly ship?: ShipInfo;
+  /** Whether it broadcasts ADS-B. Airliners do unless told otherwise; nothing else does. */
+  readonly adsb?: boolean;
 };
 
-export type SensorKind = 'early-warning' | 'infrared' | 'air-surveillance' | 'naval' | 'airborne';
+/** Ship classes, after the AIS ship-type groups. See the "Ships and AIS" page of the docs. */
+export type ShipClass = 'cargo' | 'tanker' | 'passenger' | 'fishing' | 'tug' | 'law-enforcement' | 'military';
+
+export type ShipInfo = {
+  readonly shipClass: ShipClass;
+  /** Invented 9-digit MMSI; null when the ship is not transmitting AIS. */
+  readonly ais: { readonly mmsi: string } | null;
+};
+
+export type SensorKind =
+  'early-warning' | 'infrared' | 'air-surveillance' | 'coastal' | 'naval' | 'airborne' | 'ads-b' | 'ais';
 
 export type Sensor = {
   readonly id: string;

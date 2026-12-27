@@ -1,14 +1,15 @@
 # Skywatch
 
-An educational simulation of how radar and other sensors watch the skies, seas and space around the
-UK and western Europe. A Mercator map shows radar coverage, aircraft, ships and real satellites, and
-when each one is first seen.
+An educational simulation of how radar and other sensors watch the skies, seas and space over Europe,
+from the Atlantic to the Urals. A Mercator map shows radar, ADS-B and AIS coverage, aircraft, ships
+and real satellites, and when each one is first seen.
 
 **Try it:** https://milesburton.com/skywatch/
 
 Map, ground, naval and airborne radars, scripted traffic, real satellites, ballistic missiles with
-infrared early warning and an altitude panel, imaging satellite passes, fighter reaction times, five
-scenarios, and your own sensors and scenarios written in the browser and shared by link.
+infrared early warning and an altitude panel, imaging satellite passes, fighter reaction times, ships
+with AIS, Europe-wide radar, ADS-B and AIS layers, seven scenarios, and your own sensors and
+scenarios written in the browser and shared by link.
 
 Everything is notional or approximate: invented routes and callsigns, radar positions from public
 sources, round public range figures. No scenario depicts a real event.

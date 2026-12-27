@@ -8,6 +8,8 @@ description: The controls, what the symbols mean, and how to share a view.
 - **Scenario**: picks what to watch. The number and title appear top left of the map.
 - **Coverage against a target at**: draws each radar's coverage for a target at that height. The
   tracks are always judged at their own height; this only changes what the rings show.
+- **Layers**: switch whole layers off: radar, ADS-B receivers, AIS stations. See
+  [Ships, AIS and ADS-B](/concepts/ships-ais/).
 - **Sensors**: switch individual sensors off to see what each one contributes. First-seen and
   warning times are worked out again straight away.
 - **Your sensors**: place your own radars; see below.
@@ -57,7 +59,9 @@ Tracks are numbered TRK 1001 onwards. Nothing is stored anywhere: the scenario l
 
 | Symbol | Meaning |
 |---|---|
-| Red diamond | A ground radar; the larger one is the space-watching early warning radar |
+| Red diamond | A ground radar; the larger one is the space-watching early warning radar, the smaller a coastal surface radar |
+| Green dot, soft green cover | An ADS-B receiver and what it hears at the chosen height |
+| Teal triangle, teal cover | An AIS shore station and the sea it hears (for a ship's 20 m mast) |
 | Filled red diamond | A radar you placed |
 | Dashed red ring, faint fill | A radar's coverage for the chosen target height |
 | Arrowhead | An aircraft or missile, pointing where it is going |
@@ -78,7 +82,8 @@ Colours: white for civil traffic, blue for friendly, orange for unknown.
 ## The track list
 
 Unknown tracks come first. Each shows who sees it now, when and by which sensor it was first seen,
-and for unknown tracks the **warning time**: how long between first being seen and reaching the end
+for ships an AIS line (class, MMSI, course and speed, or "AIS off"), and for unknown aircraft and
+missiles the **warning time**: how long between first being seen and reaching the end
 of its route.
 
 ## The altitude panel
@@ -102,4 +107,8 @@ The address can open a scenario at a moment and coverage height:
 target. Without `t` the scenario plays from the start. Your sensors are kept in the address as
 `add=h:1.50,60.30;m:-6.20,58.60` (`m` coastal, `h` hilltop, `s` space-watching, then
 longitude and latitude), so copying the address shares them. A scenario you wrote is kept as `s=`.
-`alt` takes 30, 300, 3000 or 10000.
+`alt` takes 30, 300, 3000 or 10000. `hide=ads-b,ais` opens with those layers off (`radar`,
+`ads-b`, `ais`).
+
+On busy maps (scenarios 06 and 07) notional sites are drawn without labels; their names are in the
+**Sensors** list and the track list.

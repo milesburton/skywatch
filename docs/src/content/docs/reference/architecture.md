@@ -20,6 +20,7 @@ src/
   data/        sensors, scenarios and the TLE snapshot
     placed.ts    sensors you place: types, the link format, adding them to a scenario
     custom.ts    scenarios you write: track types, building the scenario, the link format
+    europe.ts    Europe-wide notional radars, ADS-B receivers, AIS stations; the layers
   view/        drawing and panel text
     viewport.ts  Mercator framing, zoom and pan (d3-geo)
     draw.ts      draws one frame onto the canvas
@@ -35,9 +36,11 @@ src/
 
 1. `main.ts` advances time by the elapsed real time times the speed.
 2. `frameAt(scenario, t)` places every vehicle and sensor, and works out which sensors see each
-   vehicle (`canDetect`: domain, then distance within the detection range).
-3. `drawScene` draws sea and grid, land (Natural Earth 1:50m via `world-atlas`), coverage (filled as
-   one shape so overlaps do not stack), sensors, the objective, trails, tracks and placed labels.
+   vehicle (`canDetect`: domain, then distance within the detection range). ADS-B and AIS are
+   domains too: a target adds one when it broadcasts, and receivers look for nothing else.
+3. `drawScene` draws sea and grid, land (Natural Earth 1:50m via `world-atlas`), coverage (ADS-B and
+   AIS first, then radar, each layer filled as one shape so overlaps do not stack; circle outlines
+   are cached because Europe has a few hundred sensors), sensors, the objective, trails, tracks and placed labels.
 4. The track list is rebuilt only when its text changes.
 
 `firstDetections` samples the whole scenario every 5 seconds once, when the scenario or the set of

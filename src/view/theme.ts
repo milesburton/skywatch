@@ -13,6 +13,12 @@ export const THEME = {
   red: '#e0524c',
   redFill: 'rgba(224, 82, 76, 0.06)',
   redSweep: 'rgba(224, 82, 76, 0.13)',
+  adsb: '#8bc77a',
+  adsbFill: 'rgba(139, 199, 122, 0.07)',
+  adsbEdge: 'rgba(139, 199, 122, 0.35)',
+  ais: '#6fc7c0',
+  aisFill: 'rgba(111, 199, 192, 0.09)',
+  aisEdge: 'rgba(111, 199, 192, 0.3)',
   font: '"JetBrains Mono", "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace',
 } as const;
 
