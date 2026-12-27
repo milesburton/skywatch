@@ -6,7 +6,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Skywatch docs',
-      description: 'How radar and other sensors watch the skies, seas and space around the UK and western Europe.',
+      description: 'How radar, ADS-B, AIS and other sensors watch the skies, seas and space over Europe.',
       sidebar: [
         { label: 'Overview', slug: 'index' },
         {
@@ -17,6 +17,7 @@ export default defineConfig({
             { label: 'Satellites and space', slug: 'concepts/space' },
             { label: 'Ballistic missiles', slug: 'concepts/ballistic' },
             { label: 'Fighter reaction time', slug: 'concepts/reaction' },
+            { label: 'Ships, AIS and ADS-B', slug: 'concepts/ships-ais' },
             { label: 'The Mercator map', slug: 'concepts/mercator' },
           ],
         },

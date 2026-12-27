@@ -48,9 +48,19 @@ descends steadily.
   whose name starts with one of those strings. `imagingSatellites(['SENTINEL-2', 'LANDSAT 8'])` does
   the same and gives each its swath (`swathKm`), so its passes over the objective are worked out.
 
+## Ships
+
+`vessel(id, name, shipClass, mmsi, points, knots, startT, affiliation)` adds a ship on a steady
+course, with its AIS identity; pass `null` as the MMSI for a ship with its AIS off. Use invented
+names and MMSIs starting 199. `airliner(id, callsign, points, startT)` adds an airliner that climbs
+to 11 km and broadcasts ADS-B. See [Ships, AIS and ADS-B](/concepts/ships-ais/).
+
 ## Sensors
 
-`FIXED_SENSORS` are the ground radars. To give a vehicle a radar, add the vehicle and its sensor:
+`FIXED_SENSORS` are the UK ground radars and their neighbours. `EUROPE_SENSORS` (in
+`src/data/europe.ts`) adds the Europe-wide notional radars, ADS-B receivers and AIS stations;
+`sensorsNear(EUROPE_SENSORS, bounds)` keeps only those near a scenario's map, which keeps the
+detection log quick. `EUROPE_BOUNDS` frames the whole continent. To give a vehicle a radar, add the vehicle and its sensor:
 `shipRadar('d35', 'D35 (destroyer)')` puts a radar 30 m up the ship's mast;
 `airborneRadar('aew1', 'AEW 1 (airborne radar)')` puts one on an aircraft.
 `EARLY_WARNING_SATELLITE` adds the notional infrared satellite, which sees only missiles under power. A sensor never reports
@@ -69,3 +79,4 @@ itself; see [Fighter reaction time](/concepts/reaction/).
 - Keep everything notional: invented callsigns and routes, no depiction of real events.
 - Check the scenario teaches something, and add a test for it in `test/view.test.ts` (scenario 02's
   test checks that switching off the airborne radar costs more than ten minutes of warning).
+  Shipping scenarios' tests live in `test/ships.test.ts`.

@@ -28,6 +28,35 @@ Netherlands, Belgium, northern France, Brittany, Jutland and south-west Norway e
 notional air surveillance radar (400 km), placed for illustration. They show that neighbouring
 countries' cover overlaps the UK's; they are not where real radars are.
 
+## Europe-wide sensors (notional)
+
+Scenarios 06 and 07 use a catalogue that covers all of Europe, from Iceland and Portugal to the
+Urals, including Russia west of the Urals, Ukraine, Belarus, the Baltic states, the Nordic countries,
+the Balkans, Turkey, the Black Sea and the Caspian coast. Defined in `src/data/europe.ts`.
+
+**Every site in it is notional.** Sites are placed roughly, usually to half a degree, where a sensor
+of that kind plausibly sits: a radar somewhere in a region, a receiver in a city, an AIS station on
+a stretch of coast. None is the position of a real installation, and no military site is given with
+any precision. Each is named after its area and marked "(notional)".
+
+| Layer | Kind | Count | Height | Range | Sees |
+|---|---|---|---|---|---|
+| Radar | Air surveillance | about 100 | site height, 0 to 1,500 m | 400 km | Aircraft and ships |
+| Radar | Early warning (space) | 4 | 100 to 1,500 m | 4,800 km | Objects in space |
+| Radar | Coastal surface radar | 23, at straits and busy coasts | 40 to 300 m | 80 km | Ships only |
+| ADS-B | Ground receiver | about 95, in cities | 40 to 1,900 m | 400 km | Aircraft broadcasting ADS-B |
+| AIS | Shore station | about 110, on headlands and masts | 200 m | 74 km (40 nmi) | Ships broadcasting AIS |
+
+The ranges are round public figures: 400 km for long-range air surveillance, as for the UK sites;
+4,800 km for early warning, as for Fylingdales; 400 km for an ADS-B receiver with a clear horizon
+(enthusiasts report 300 to 450 km); about 40 nautical miles for an AIS shore station, the figure
+usually quoted for VHF. Real networks differ: who feeds a receiver network decides where it is
+dense, and some airspace (Ukraine's, for example) has had almost no civil traffic for years.
+
+The UK sites and their notional neighbours above are included unchanged, so the UK looks the same in
+every scenario. Scenarios 01 to 05 keep to that smaller set, so their lessons and timings are as
+before.
+
 ## In space
 
 | Sensor | Position | Sees | Source |
@@ -48,6 +77,12 @@ countries' cover overlaps the UK's; they are not where real radars are.
 | QRA base | RAF Lossiemouth, 57.71° N, 3.34° W | RAF public pages on Quick Reaction Alert; position from Wikipedia |
 | Delay to set off | 10 min from base, 1 min from patrol | Notional |
 | Transit speed | 1,100 km/h | Notional round figure |
+
+## Ships
+
+Ship names and MMSIs are invented; the MMSIs use the unassigned country code 199. Classes follow the
+AIS ship-type groups. A ship is seen by its mast, taken as 20 m. See
+[Ships, AIS and ADS-B](/concepts/ships-ais/).
 
 ## Sensors you place
 
