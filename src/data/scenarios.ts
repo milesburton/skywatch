@@ -1,6 +1,8 @@
-import type { Scenario, Vehicle } from '../sim/model.ts';
+import { interpolate } from '../sim/geo.ts';
+import type { Affiliation, Scenario, ShipClass, Vehicle } from '../sim/model.ts';
 import { parseTles } from '../sim/orbit.ts';
-import { racetrack, route } from '../sim/route.ts';
+import { type Leg, racetrack, route } from '../sim/route.ts';
+import { EUROPE_BOUNDS, EUROPE_SENSORS, sensorsNear } from './europe.ts';
 import { airborneRadar, EARLY_WARNING_SATELLITE, FIXED_SENSORS, shipRadar } from './sensors.ts';
 import tleText from './tle-snapshot.txt?raw';
 
@@ -191,6 +193,310 @@ const destroyer: Vehicle = {
   },
 };
 
+/** One knot in km/h. */
+const KNOT = 1.852;
+
+/**
+ * A ship on a steady course. Names and 9-digit MMSIs are invented; the MMSIs use country code 199,
+ * which no country has, so none matches a real vessel. mmsi null means its AIS is off.
+ */
+const vessel = (
+  id: string,
+  name: string,
+  shipClass: ShipClass,
+  mmsi: string | null,
+  points: readonly (readonly [number, number])[],
+  knots: number,
+  startT = 0,
+  affiliation: Affiliation = 'civil',
+): Vehicle => ({
+  id,
+  callsign: name,
+  kind: shipClass === 'military' ? 'warship' : 'ship',
+  affiliation,
+  motion: {
+    type: 'route',
+    waypoints: route(
+      points.map(([lon, lat]) => [lon, lat, 0] as const),
+      knots * KNOT,
+      startT,
+    ),
+  },
+  ship: { shipClass, ais: mmsi ? { mmsi } : null },
+});
+
+const airliner = (
+  id: string,
+  callsign: string,
+  points: readonly (readonly [number, number])[],
+  startT: number,
+): Vehicle => ({
+  id,
+  callsign,
+  kind: 'airliner',
+  affiliation: 'civil',
+  motion: { type: 'route', waypoints: route(climbAndDescend(points), 830, startT) },
+});
+
+/** Ground at each end, cruising at 11 km from a tenth of the way along the first leg to the last. */
+const climbAndDescend = (points: readonly (readonly [number, number])[]): readonly Leg[] => {
+  const first = points[0] as readonly [number, number];
+  const last = points.at(-1) as readonly [number, number];
+  const top = interpolate(first, points[1] ?? last, 0.1);
+  const down = interpolate(last, points.at(-2) ?? first, 0.1);
+  return [
+    [first[0], first[1], 0],
+    [top[0], top[1], 11000],
+    ...points.slice(1, -1).map(([lon, lat]) => [lon, lat, 11000] as const),
+    [down[0], down[1], 11000],
+    [last[0], last[1], 0],
+  ];
+};
+
+const BALTIC = { west: 9, south: 53.5, east: 31, north: 61.5 };
+
+const balticShipping: readonly Vehicle[] = [
+  vessel(
+    'baltic-tern',
+    'BALTIC TERN',
+    'cargo',
+    '199000101',
+    [
+      [19.6, 57.48],
+      [21.9, 57.8],
+      [23.9, 57.05],
+    ],
+    13,
+    -5400,
+  ),
+  vessel(
+    'trk6101',
+    'TRK 6101',
+    'tanker',
+    null,
+    [
+      [19.6, 57.4],
+      [21.9, 57.74],
+      [23.9, 57.0],
+    ],
+    13,
+    -5400,
+    'unknown',
+  ),
+  vessel(
+    'sound-star',
+    'SOUND STAR',
+    'passenger',
+    '199000102',
+    [
+      [24.95, 60.15],
+      [24.77, 59.45],
+    ],
+    25,
+    -600,
+  ),
+  vessel(
+    'grey-heron',
+    'GREY HERON',
+    'cargo',
+    '199000103',
+    [
+      [27.5, 60.05],
+      [22.5, 59.6],
+    ],
+    14,
+    -3600,
+  ),
+  vessel(
+    'aland-belle',
+    'ALAND BELLE',
+    'passenger',
+    '199000104',
+    [
+      [18.9, 59.35],
+      [19.9, 60.0],
+      [22.2, 60.4],
+    ],
+    20,
+    -1800,
+  ),
+  vessel(
+    'kestrel',
+    'KESTREL',
+    'fishing',
+    '199000105',
+    [
+      [15.2, 55.4],
+      [15.9, 55.7],
+      [15.3, 55.9],
+    ],
+    6,
+  ),
+  vessel(
+    'puffin',
+    'PUFFIN',
+    'tug',
+    '199000106',
+    [
+      [18.7, 54.5],
+      [19.3, 54.8],
+    ],
+    8,
+  ),
+  airliner(
+    'flt2201',
+    'FLT 2201',
+    [
+      [17.9, 59.65],
+      [21.0, 58.3],
+      [23.97, 56.92],
+    ],
+    -1200,
+  ),
+  airliner(
+    'flt2202',
+    'FLT 2202',
+    [
+      [24.96, 60.32],
+      [18.0, 57.0],
+      [12.65, 55.62],
+    ],
+    -2400,
+  ),
+];
+
+const europeTraffic: readonly Vehicle[] = [
+  airliner(
+    'flt3101',
+    'FLT 3101',
+    [
+      [-9.13, 38.77],
+      [0, 47],
+      [15, 55],
+      [24.96, 60.32],
+    ],
+    -9000,
+  ),
+  airliner(
+    'flt3102',
+    'FLT 3102',
+    [
+      [-3.56, 40.47],
+      [10, 43],
+      [28.81, 40.98],
+    ],
+    -6000,
+  ),
+  airliner(
+    'flt3103',
+    'FLT 3103',
+    [
+      [-0.45, 51.47],
+      [12, 45],
+      [23.94, 37.94],
+    ],
+    -4000,
+  ),
+  airliner(
+    'flt3104',
+    'FLT 3104',
+    [
+      [2.55, 49.01],
+      [26.08, 44.57],
+    ],
+    -3000,
+  ),
+  airliner(
+    'flt3105',
+    'FLT 3105',
+    [
+      [11.1, 60.19],
+      [12.25, 41.8],
+    ],
+    -5000,
+  ),
+  airliner(
+    'flt3106',
+    'FLT 3106',
+    [
+      [37.41, 55.97],
+      [39.96, 43.45],
+    ],
+    -2000,
+  ),
+  airliner(
+    'flt3107',
+    'FLT 3107',
+    [
+      [28.81, 40.98],
+      [49.28, 55.61],
+    ],
+    -3500,
+  ),
+  airliner(
+    'flt3108',
+    'FLT 3108',
+    [
+      [20.97, 52.17],
+      [-9.13, 38.77],
+    ],
+    -2500,
+  ),
+  vessel(
+    'atlas-gull',
+    'ATLAS GULL',
+    'cargo',
+    '199000201',
+    [
+      [-5.9, 36.0],
+      [3.0, 37.5],
+      [11.0, 37.6],
+    ],
+    16,
+  ),
+  vessel(
+    'aegean-lark',
+    'AEGEAN LARK',
+    'tanker',
+    '199000202',
+    [
+      [28.9, 44.0],
+      [29.2, 41.4],
+    ],
+    12,
+    -3600,
+  ),
+  vessel(
+    'north-cape',
+    'NORTH CAPE',
+    'cargo',
+    '199000203',
+    [
+      [2.0, 51.2],
+      [-3.0, 50.2],
+    ],
+    15,
+  ),
+  {
+    id: 'trk7101',
+    callsign: 'TRK 7101',
+    kind: 'aircraft',
+    affiliation: 'unknown',
+    motion: {
+      type: 'route',
+      waypoints: route(
+        [
+          [6, 70, 10000],
+          [2, 64, 10000],
+          [-2, 60.5, 10000],
+        ],
+        800,
+        -1800,
+      ),
+    },
+  },
+];
+
 export const SCENARIOS: readonly Scenario[] = [
   {
     id: '01',
@@ -342,5 +648,27 @@ export const SCENARIOS: readonly Scenario[] = [
         speedKmh: 1100,
       },
     ],
+  },
+  {
+    id: '06',
+    title: 'Baltic shipping',
+    brief:
+      'Ships tell AIS stations who they are, from further away than coastal radar can see them. One tanker has its AIS off: no name, seen later, and only by radar.',
+    epoch: '2026-12-21T08:00:00Z',
+    durationS: 10_800,
+    vehicles: balticShipping,
+    sensors: sensorsNear(EUROPE_SENSORS, BALTIC),
+    bounds: BALTIC,
+  },
+  {
+    id: '07',
+    title: 'Europe at a glance',
+    brief:
+      'Radar, ADS-B and AIS from the Atlantic to the Urals. Airliners and ships announce themselves; the unknown aircraft in the north does not, so only radar sees it.',
+    epoch: '2026-12-21T09:00:00Z',
+    durationS: 3600,
+    vehicles: europeTraffic,
+    sensors: EUROPE_SENSORS,
+    bounds: EUROPE_BOUNDS,
   },
 ];

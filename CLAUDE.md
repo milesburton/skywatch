@@ -1,6 +1,6 @@
 # Skywatch
 
-Educational radar and sensor coverage simulation for the UK and western Europe. Vite +
+Educational radar, ADS-B and AIS coverage simulation for the UK and all of Europe. Vite +
 TypeScript + canvas, no server. Docs (Starlight) in `docs/`.
 
 - `npm run check` before every commit; conventional commits.

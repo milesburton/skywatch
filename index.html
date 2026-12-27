@@ -10,7 +10,7 @@
   <body>
     <main class="app">
       <section class="map" aria-label="Map">
-        <canvas id="map" aria-label="Map of radar coverage and tracks over the UK and western Europe" role="img"></canvas>
+        <canvas id="map" aria-label="Map of radar, ADS-B and AIS coverage and tracks over Europe" role="img"></canvas>
         <div class="caption">
           <span class="step" id="step">01</span>
           <span id="title">QUIET SKIES</span>
@@ -27,6 +27,10 @@
         <fieldset class="field">
           <legend>Coverage against a target at</legend>
           <div class="segmented" id="altitudes"></div>
+        </fieldset>
+        <fieldset class="field">
+          <legend>Layers</legend>
+          <div class="layers" id="layers"></div>
         </fieldset>
         <details class="field">
           <summary>Sensors</summary>

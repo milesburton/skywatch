@@ -10,6 +10,7 @@ import {
   decodeCustom,
   encodeCustom,
 } from './data/custom.ts';
+import { decodeLayers, hiddenIds, LAYERS, type Layer } from './data/europe.ts';
 import {
   decodePlaced,
   encodePlaced,
@@ -35,7 +36,7 @@ import { type InterceptPlan, withResponses } from './sim/intercept.ts';
 import type { Scenario } from './sim/model.ts';
 import { allPassesOver, type Pass } from './sim/passes.ts';
 import { drawScene, type Trail } from './view/draw.ts';
-import { clock, trackRows, utc } from './view/summary.ts';
+import { clock, seenText, trackRows, utc } from './view/summary.ts';
 import { projectionFor, type Viewport, zoomAt } from './view/viewport.ts';
 import { addPoint, mountWriter } from './writer.ts';
 
@@ -62,6 +63,8 @@ type State = {
   readonly speed: number;
   readonly coverageAltM: number;
   readonly disabled: ReadonlySet<string>;
+  /** Layers switched off: radar, ADS-B receivers, AIS stations. Kept across scenarios. */
+  readonly hidden: ReadonlySet<Layer>;
   /** Sensors you have placed, and the type you are about to place (null when not placing). */
   readonly placed: readonly PlacedSensor[];
   readonly placing: PlacedType | null;
@@ -99,6 +102,7 @@ let state: State = {
   speed: 30,
   coverageAltM: linkedAlt ?? 10000,
   disabled: new Set(),
+  hidden: decodeLayers(params.get('hide')),
   placed: decodePlaced(params.get('add')),
   placing: null,
   custom: linkedCustom ?? { title: '', brief: '', tracks: [] },
@@ -122,10 +126,11 @@ let active: {
   readonly first: ReadonlyMap<string, FirstDetection | null>;
 } | null = null;
 const activeScenario = () => {
-  const key = `${state.scenarioIndex}|${[...state.disabled].sort().join(',')}|${encodePlaced(state.placed)}|${state.scenarioIndex === CUSTOM_INDEX ? encodeCustom(state.custom) : ''}`;
+  const key = `${state.scenarioIndex}|${[...state.disabled].sort().join(',')}|${[...state.hidden].sort().join(',')}|${encodePlaced(state.placed)}|${state.scenarioIndex === CUSTOM_INDEX ? encodeCustom(state.custom) : ''}`;
   if (active?.key !== key) {
     const s = base();
-    const { scenario, plans } = withResponses(scenarioWith(s, state.placed, state.disabled));
+    const off = new Set([...state.disabled, ...hiddenIds(s.sensors, state.hidden)]);
+    const { scenario, plans } = withResponses(scenarioWith(s, state.placed, off));
     const log = detectionLog(scenario);
     const o = scenario.objective;
     const passes = o ? allPassesOver(scenario, [o.lon, o.lat]) : [];
@@ -258,6 +263,7 @@ const syncAddress = (): void => {
     else url.searchParams.delete(key);
   };
   keep('add', state.placed.length > 0 ? encodePlaced(state.placed) : null);
+  keep('hide', state.hidden.size > 0 ? [...state.hidden].join(',') : null);
   const c = state.custom;
   const written = c.tracks.length > 0 || c.title !== '' || c.brief !== '';
   keep('s', written ? encodeCustom(c) : null);
@@ -298,6 +304,40 @@ const writer = mountWriter({
   setDraft,
 });
 
+/** The layer switches, each with its colour on the map. */
+const LAYER_COLOURS: Readonly<Record<Layer, string>> = {
+  radar: '#e0524c',
+  'ads-b': '#8bc77a',
+  ais: '#6fc7c0',
+};
+$('layers').replaceChildren(
+  ...LAYERS.map((layer) => {
+    const label = document.createElement('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = !state.hidden.has(layer.id);
+    box.addEventListener('change', () => {
+      const next = new Set(state.hidden);
+      if (box.checked) next.delete(layer.id);
+      else next.add(layer.id);
+      set({ hidden: next });
+      syncAddress();
+    });
+    const swatch = document.createElement('span');
+    swatch.className = 'swatch';
+    swatch.style.color = LAYER_COLOURS[layer.id];
+    label.append(box, swatch, layer.label);
+    return label;
+  }),
+);
+
+const SENSOR_KIND_LABELS: Readonly<Record<string, string>> = {
+  'early-warning': 'early warning',
+  'air-surveillance': 'air surveillance',
+  'ads-b': 'ADS-B receiver',
+  ais: 'AIS station',
+};
+
 const sensorList = $<HTMLUListElement>('sensors');
 const loadScenario = (): void => {
   const s = base();
@@ -321,7 +361,7 @@ const loadScenario = (): void => {
       });
       const kind = document.createElement('span');
       kind.className = 'kind';
-      kind.textContent = ` ${sensor.kind.replace('-', ' ')}`;
+      kind.textContent = ` ${SENSOR_KIND_LABELS[sensor.kind] ?? sensor.kind}`;
       label.append(box, ` ${sensor.name}`, kind);
       li.append(label);
       return li;
@@ -468,11 +508,10 @@ const renderPanel = (
       head.append(line('callsign', r.callsign), line('meta', `${r.kind} · ${r.altitude}`));
       button.append(
         head,
-        r.seenBy.length > 0
-          ? line('seen', `Seen by ${r.seenBy.join(', ')}`)
-          : line('unseen', 'Not seen by any sensor now'),
+        r.seenBy.length > 0 ? line('seen', seenText(r.seenBy)) : line('unseen', 'Not seen by any sensor now'),
         line('first', r.firstSeen),
       );
+      if (r.identity) button.append(line('identity', r.identity));
       if (r.warning) button.append(line('warning', r.warning));
       button.addEventListener('click', () => set({ selected: state.selected === r.id ? null : r.id }));
       li.append(button);

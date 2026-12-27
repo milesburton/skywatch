@@ -5,7 +5,7 @@ import { bearingDeg, destination, kmToArcDeg, type LonLat, type Position } from 
 import type { InterceptPlan } from '../sim/intercept.ts';
 import type { Affiliation, Scenario, Sensor, Vehicle } from '../sim/model.ts';
 import { covers, type Pass } from '../sim/passes.ts';
-import { detectionRangeKm } from '../sim/radar.ts';
+import { detectionRangeKm, SHIP_MAST_M } from '../sim/radar.ts';
 import { type Label, placeLabels as place } from './labels.ts';
 import { drawPasses, drawProfile, drawReactions, profileOf, profileVehicle } from './profile.ts';
 import { clock } from './summary.ts';
@@ -89,6 +89,22 @@ const SEA_LABELS: readonly (readonly [string, number, number])[] = [
   ['NORWAY', 8.2, 61.2],
   ['BARENTS SEA', 40, 71.5],
   ['BALTIC SEA', 19, 57.5],
+  ['MEDITERRANEAN SEA', 17, 35],
+  ['BLACK SEA', 34, 43.3],
+  ['ADRIATIC SEA', 15.2, 43],
+  ['AEGEAN SEA', 25, 38.8],
+  ['WHITE SEA', 38.5, 66],
+  ['CASPIAN SEA', 50.5, 42.5],
+  ['SPAIN', -3.7, 39.6],
+  ['ITALY', 12.6, 43.6],
+  ['GERMANY', 10, 51.2],
+  ['POLAND', 19.4, 52],
+  ['SWEDEN', 15.5, 63],
+  ['FINLAND', 27, 63.5],
+  ['UKRAINE', 31.5, 49.2],
+  ['BELARUS', 28, 53.4],
+  ['RUSSIA', 45, 57.5],
+  ['TURKEY', 34, 39],
 ];
 
 const placeLabels = (ctx: Ctx, p: GeoProjection): void => {
@@ -100,8 +116,20 @@ const placeLabels = (ctx: Ctx, p: GeoProjection): void => {
   ctx.textAlign = 'left';
 };
 
-const circleOf = (lon: number, lat: number, km: number) =>
-  geoCircle().center([lon, lat]).radius(kmToArcDeg(km)).precision(2)();
+/** Circles are rebuilt only when a sensor moves or its range changes: Europe has hundreds. */
+const circles = new Map<string, ReturnType<ReturnType<typeof geoCircle>>>();
+const circleOf = (lon: number, lat: number, km: number) => {
+  const key = `${lon.toFixed(3)},${lat.toFixed(3)},${km.toFixed(1)}`;
+  const hit = circles.get(key);
+  if (hit) return hit;
+  if (circles.size > 4000) circles.clear();
+  const c = geoCircle()
+    .center([lon, lat])
+    .radius(kmToArcDeg(km))
+    .precision(km < 150 ? 6 : 2)();
+  circles.set(key, c);
+  return c;
+};
 
 const ring = (p: GeoProjection, ctx: Ctx, lon: number, lat: number, km: number): void => {
   ctx.beginPath();
@@ -131,15 +159,49 @@ const sweep = (ctx: Ctx, s: Scene, sensor: Sensor, at: Position, km: number): vo
  * Coverage for every radar, filled as one shape so overlaps do not pile up into solid red, then each
  * edge dashed and a faint sweep on top.
  */
+/** Range against the chosen height; sensors that only see ships are drawn against a ship's mast. */
+const ringKm = (sensor: Sensor, at: Position, coverageAltM: number): number =>
+  detectionRangeKm(
+    sensor.spec,
+    at.altM,
+    sensor.spec.domains.includes('air') || sensor.spec.domains.includes('ads-b') ? coverageAltM : SHIP_MAST_M,
+  );
+
+/** ADS-B and AIS cover: one soft fill per layer with faint edges, under the radar. */
+const broadcastLayer = (ctx: Ctx, s: Scene, kind: 'ads-b' | 'ais', fill: string, edge: string): void => {
+  const path = geoPath(s.projection, ctx);
+  const rings = s.frame.sensors
+    .filter(({ sensor }) => sensor.kind === kind)
+    .map(({ sensor, position }) =>
+      circleOf(position.lon, position.lat, ringKm(sensor, position, s.coverageAltM)),
+    );
+  if (rings.length === 0) return;
+  ctx.beginPath();
+  for (const r of rings) path(r);
+  ctx.fillStyle = fill;
+  ctx.fill('nonzero');
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 0.75;
+  ctx.stroke();
+};
+
 const coverageLayer = (ctx: Ctx, s: Scene): void => {
+  broadcastLayer(ctx, s, 'ads-b', THEME.adsbFill, THEME.adsbEdge);
+  broadcastLayer(ctx, s, 'ais', THEME.aisFill, THEME.aisEdge);
   const p = s.projection;
   const path = geoPath(p, ctx);
   const rings = s.frame.sensors
-    .filter(({ sensor }) => sensor.kind !== 'early-warning' && sensor.kind !== 'infrared')
+    .filter(
+      ({ sensor }) =>
+        sensor.kind !== 'early-warning' &&
+        sensor.kind !== 'infrared' &&
+        sensor.kind !== 'ads-b' &&
+        sensor.kind !== 'ais',
+    )
     .map(({ sensor, position }) => ({
       sensor,
       at: position,
-      km: detectionRangeKm(sensor.spec, position.altM, s.coverageAltM),
+      km: ringKm(sensor, position, s.coverageAltM),
     }));
   ctx.beginPath();
   for (const r of rings) path(circleOf(r.at.lon, r.at.lat, r.km));
@@ -247,12 +309,29 @@ const diamond = (ctx: Ctx, x: number, y: number, r: number): void => {
   ctx.closePath();
 };
 
+/** More sensors than this and notional sites lose their map labels. */
+const CROWDED = 60;
+
 const sensorMark = (ctx: Ctx, s: Scene, sensor: Sensor, at: Position): readonly MapLabel[] => {
   // Carried sensors are drawn with their vehicle; the infrared satellite sits far off the map.
   if (sensor.mount.type === 'vehicle' || sensor.kind === 'infrared') return [];
   const xy = s.projection([at.lon, at.lat]);
   if (!xy) return [];
-  const r = sensor.kind === 'early-warning' ? 9 : 6;
+  // Receivers are many and small: a dot for ADS-B, a triangle for AIS, no label.
+  if (sensor.kind === 'ads-b' || sensor.kind === 'ais') {
+    ctx.fillStyle = sensor.kind === 'ads-b' ? THEME.adsb : THEME.ais;
+    ctx.beginPath();
+    if (sensor.kind === 'ads-b') ctx.arc(xy[0], xy[1], 2, 0, Math.PI * 2);
+    else {
+      ctx.moveTo(xy[0], xy[1] - 3);
+      ctx.lineTo(xy[0] + 3, xy[1] + 2.5);
+      ctx.lineTo(xy[0] - 3, xy[1] + 2.5);
+      ctx.closePath();
+    }
+    ctx.fill();
+    return [];
+  }
+  const r = sensor.kind === 'early-warning' ? 9 : sensor.kind === 'coastal' ? 4 : 6;
   // Your own sensors are filled, and their labels always kept, so they stand out from the built-in ones.
   const yours = sensor.id.startsWith('yours-');
   diamond(ctx, xy[0], xy[1], r);
@@ -263,6 +342,8 @@ const sensorMark = (ctx: Ctx, s: Scene, sensor: Sensor, at: Position): readonly 
     ctx.fill();
   }
   ctx.stroke();
+  // On a crowded map, notional sites go unlabelled; their names are in the panel.
+  if (!yours && s.frame.sensors.length > CROWDED && sensor.source.startsWith('Notional')) return [];
   const label = mapLabel(ctx, {
     text: sensor.name.toUpperCase(),
     x: xy[0],
@@ -272,7 +353,7 @@ const sensorMark = (ctx: Ctx, s: Scene, sensor: Sensor, at: Position): readonly 
     boxed: false,
     seen: true,
     filled: false,
-    priority: yours ? 0 : sensor.kind === 'early-warning' ? 2 : 3,
+    priority: yours ? 0 : sensor.kind === 'early-warning' ? 2 : sensor.kind === 'coastal' ? 4 : 3,
   });
   return [yours ? { ...label, optional: false, colour: THEME.red } : label];
 };

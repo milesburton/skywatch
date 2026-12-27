@@ -244,6 +244,31 @@ summary:focus-visible {
   font-size: 11px;
   color: var(--orange);
 }
+.tracks .identity {
+  font-size: 11px;
+  color: #6fc7c0;
+}
+
+.layers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 6px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.layers label {
+  font-size: 12px;
+  color: var(--text);
+  cursor: pointer;
+}
+.layers .swatch {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin: 0 4px 0 2px;
+  border: 1px solid currentColor;
+}
 
 .timeline {
   grid-row: 2;

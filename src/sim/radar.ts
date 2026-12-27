@@ -10,9 +10,19 @@ export const horizonKm = (sensorAltM: number, targetAltM: number): number =>
 
 /**
  * What a sensor can look for: aircraft and cruise missiles, ships, objects in space, or the hot
- * plume of a rocket climbing under power (which infrared satellites see).
+ * plume of a rocket climbing under power (which infrared satellites see). 'ads-b' and 'ais' are
+ * broadcasts: receivers hear only targets that transmit them.
  */
-export type Domain = 'air' | 'surface' | 'space' | 'boost';
+export type Domain = 'air' | 'surface' | 'space' | 'boost' | 'ads-b' | 'ais';
+
+/** What a target broadcasts about itself, if anything. */
+export type Broadcast = 'ads-b' | 'ais' | null;
+
+/** Radar and AIS see a ship by its mast and superstructure, taken as this high. */
+export const SHIP_MAST_M = 20;
+
+/** VHF reach of an AIS shore station, line of sight permitting: about 40 nautical miles. */
+export const AIS_RANGE_KM = 74;
 
 /** Above this a target counts as being in space (the Kármán line). */
 export const SPACE_ALT_M = 100_000;
@@ -24,9 +34,15 @@ export const PLUME_VISIBLE_ALT_M = 10_000;
  * What kind of target something is. Ships are surface targets; anything else is in space above the
  * Kármán line, otherwise in the air. A rocket under power is also a boost target once clear of cloud.
  */
-export const domainsOf = (isShip: boolean, altM: number, underPower = false): readonly Domain[] => {
+export const domainsOf = (
+  isShip: boolean,
+  altM: number,
+  underPower = false,
+  broadcast: Broadcast = null,
+): readonly Domain[] => {
   const base: Domain = isShip ? 'surface' : altM >= SPACE_ALT_M ? 'space' : 'air';
-  return underPower && altM >= PLUME_VISIBLE_ALT_M ? [base, 'boost'] : [base];
+  const plume: readonly Domain[] = underPower && altM >= PLUME_VISIBLE_ALT_M ? ['boost'] : [];
+  return [base, ...plume, ...(broadcast ? [broadcast] : [])];
 };
 
 export type SensorSpec = {

@@ -1,8 +1,8 @@
 import { ballisticState, impactTime, type Phase } from './ballistic.ts';
-import { bearingDeg, interpolate, type Position } from './geo.ts';
+import { bearingDeg, distanceKm, interpolate, type Position } from './geo.ts';
 import type { Scenario, Sensor, Vehicle, Waypoint } from './model.ts';
 import { satellitePosition } from './orbit.ts';
-import { canDetect, domainsOf } from './radar.ts';
+import { type Broadcast, canDetect, domainsOf, SHIP_MAST_M } from './radar.ts';
 
 /** Where everything is at a moment of a scenario, and who can see whom. All pure functions of time. */
 
@@ -54,7 +54,11 @@ export const sensorPosition = (
   return at ? { ...at, altM: at.altM + mastM } : null;
 };
 
-const isShip = (v: Vehicle): boolean => v.kind === 'ship' || v.kind === 'warship';
+export const isShip = (v: Vehicle): boolean => v.kind === 'ship' || v.kind === 'warship';
+
+/** AIS for ships that transmit it, ADS-B for airliners (unless switched off) or anything set to. */
+export const broadcastOf = (v: Vehicle): Broadcast =>
+  v.ship?.ais ? 'ais' : (v.adsb ?? v.kind === 'airliner') ? 'ads-b' : null;
 
 /** A vehicle never detects itself, so an airborne radar does not report its own aircraft. */
 const carries = (s: Sensor, v: Vehicle): boolean => s.mount.type === 'vehicle' && s.mount.vehicleId === v.id;
@@ -81,9 +85,12 @@ export const frameAt = (scenario: Scenario, t: number): Frame => {
   const contacts = scenario.vehicles.flatMap((vehicle) => {
     const position = vehiclePosition(vehicle, t, epochMs);
     if (!position) return [];
-    const domains = domainsOf(isShip(vehicle), position.altM, phaseAt(vehicle, t) === 'boost');
+    const ship = isShip(vehicle);
+    const domains = domainsOf(ship, position.altM, phaseAt(vehicle, t) === 'boost', broadcastOf(vehicle));
+    // A ship is seen (and its AIS aerial heard) by its mast, not its waterline.
+    const target = ship ? { ...position, altM: position.altM + SHIP_MAST_M } : position;
     const seenBy = sensors
-      .filter((s) => !carries(s.sensor, vehicle) && canDetect(s.sensor.spec, s.position, position, domains))
+      .filter((s) => !carries(s.sensor, vehicle) && canDetect(s.sensor.spec, s.position, target, domains))
       .map((s) => s.sensor.id);
     return [{ vehicle, position, seenBy }];
   });
@@ -124,6 +131,14 @@ export const firstFromLog = (log: DetectionLog): ReadonlyMap<string, FirstDetect
 
 export const firstDetections = (scenario: Scenario, stepS = 5): ReadonlyMap<string, FirstDetection | null> =>
   firstFromLog(detectionLog(scenario, stepS));
+
+/** Speed over the ground at t in km/h, from positions a few seconds either side; null when not moving. */
+export const speedKmhAt = (v: Vehicle, t: number, epochMs: number): number | null => {
+  const a = vehiclePosition(v, t - 5, epochMs);
+  const b = vehiclePosition(v, t + 5, epochMs);
+  if (!a || !b) return null;
+  return (distanceKm([a.lon, a.lat], [b.lon, b.lat]) / 10) * 3600;
+};
 
 /** Compass heading of a vehicle at t, from its positions a few seconds either side; null when standing. */
 export const headingAt = (v: Vehicle, t: number, epochMs: number): number | null => {

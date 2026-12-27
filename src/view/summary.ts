@@ -1,6 +1,13 @@
-import { arrivalTime, type FirstDetection, type Frame, phaseAt } from '../sim/engine.ts';
+import {
+  arrivalTime,
+  type FirstDetection,
+  type Frame,
+  headingAt,
+  phaseAt,
+  speedKmhAt,
+} from '../sim/engine.ts';
 import type { InterceptPlan } from '../sim/intercept.ts';
-import type { Affiliation, Scenario, VehicleKind } from '../sim/model.ts';
+import type { Affiliation, Scenario, ShipClass, Vehicle, VehicleKind } from '../sim/model.ts';
 import type { Pass } from '../sim/passes.ts';
 
 /** The words in the side panel, worked out from a frame. No DOM here, so it can be tested. */
@@ -17,6 +24,34 @@ export const KIND_LABELS: Readonly<Record<VehicleKind, string>> = {
   'ballistic-missile': 'Ballistic missile',
   aircraft: 'Aircraft',
 };
+
+export const SHIP_CLASS_LABELS: Readonly<Record<ShipClass, string>> = {
+  cargo: 'Cargo',
+  tanker: 'Tanker',
+  passenger: 'Passenger',
+  fishing: 'Fishing',
+  tug: 'Tug',
+  'law-enforcement': 'Law enforcement',
+  military: 'Military',
+};
+
+/** A ship's AIS line: what it says about itself, or that it says nothing. */
+export const shipText = (v: Vehicle, t: number, epochMs: number): string | null => {
+  if (!v.ship) return null;
+  const cls = SHIP_CLASS_LABELS[v.ship.shipClass];
+  if (!v.ship.ais) return `${cls} · AIS off: radar only, not identified`;
+  const heading = headingAt(v, t, epochMs);
+  const speed = speedKmhAt(v, t, epochMs);
+  const course = heading === null ? '---' : `${String(Math.round(heading) % 360).padStart(3, '0')}°`;
+  const knots = speed === null ? '0.0' : (speed / 1.852).toFixed(1);
+  return `${cls} · MMSI ${v.ship.ais.mmsi} · ${course} · ${knots} kn`;
+};
+
+/** "Seen by A, B, C and 4 more": a busy sky can have dozens of receivers on one track. */
+export const seenText = (names: readonly string[], max = 3): string =>
+  names.length <= max
+    ? `Seen by ${names.join(', ')}`
+    : `Seen by ${names.slice(0, max).join(', ')} and ${names.length - max} more`;
 
 const PHASE_LABELS = { boost: 'boost', midcourse: 'midcourse', reentry: 're-entry' } as const;
 
@@ -51,6 +86,8 @@ export type TrackRow = {
    * imaging satellites: when they pass over the objective.
    */
   readonly warning: string | null;
+  /** For ships: class and AIS identity, course and speed, or that AIS is off. */
+  readonly identity: string | null;
 };
 
 const ORDER: Readonly<Record<Affiliation, number>> = { unknown: 0, friendly: 1, civil: 2 };
@@ -132,7 +169,7 @@ export const trackRows = (
           ? reaction
           : v.swathKm !== undefined
             ? passText(scenario, v.id, passes, frame.t)
-            : v.affiliation !== 'unknown' || arrival === null
+            : v.affiliation !== 'unknown' || arrival === null || v.ship !== undefined
               ? null
               : first === null
                 ? `${lead}Not seen before arrival`
@@ -152,6 +189,7 @@ export const trackRows = (
         firstSeen:
           first === null ? 'Not yet seen' : `First seen ${clock(first.t)} by ${name(first.sensorId)}`,
         warning,
+        identity: shipText(v, frame.t, Date.parse(scenario.epoch)),
       };
     });
 };
