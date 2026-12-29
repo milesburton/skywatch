@@ -35,6 +35,7 @@ export default defineConfig({
           items: [
             { label: 'Architecture', slug: 'reference/architecture' },
             { label: 'Sensors and sources', slug: 'reference/sources' },
+            { label: 'Credits and licences', slug: 'reference/attribution' },
             { label: 'Roadmap', slug: 'reference/roadmap' },
             { label: 'Plan: real traffic and radars', slug: 'reference/plan-real-data' },
           ],
