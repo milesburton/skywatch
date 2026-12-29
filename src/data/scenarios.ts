@@ -2,7 +2,7 @@ import { interpolate } from '../sim/geo.ts';
 import type { Affiliation, Scenario, ShipClass, Vehicle } from '../sim/model.ts';
 import { parseTles } from '../sim/orbit.ts';
 import { type Leg, racetrack, route } from '../sim/route.ts';
-import { EUROPE_BOUNDS, EUROPE_RADARS, EUROPE_SENSORS, sensorsNear } from './europe.ts';
+import { EUROPE_BOUNDS, EUROPE_RADARS, EUROPE_SENSORS, sensorsNear, withBackdrop } from './europe.ts';
 import { airborneRadar, EARLY_WARNING_SATELLITE, FIXED_SENSORS, shipRadar } from './sensors.ts';
 import tleText from './tle-snapshot.txt?raw';
 
@@ -499,7 +499,7 @@ const europeTraffic: readonly Vehicle[] = [
 
 const WESTERN_EUROPE = { west: -11, south: 43, east: 22, north: 61 };
 
-export const SCENARIOS: readonly Scenario[] = [
+const WRITTEN: readonly Scenario[] = [
   {
     id: '01',
     title: 'Quiet skies',
@@ -687,3 +687,12 @@ export const SCENARIOS: readonly Scenario[] = [
     coverageAltM: 30,
   },
 ];
+
+/**
+ * The UK scenarios with the rest of Europe's radars behind them. 03 and 05 are left as written: their
+ * lessons rest on which few radars are there.
+ */
+const WITH_BACKDROP = new Set(['01', '02', '04']);
+export const SCENARIOS: readonly Scenario[] = WRITTEN.map((s) =>
+  WITH_BACKDROP.has(s.id) ? withBackdrop(s) : s,
+);

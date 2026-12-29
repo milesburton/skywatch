@@ -175,8 +175,19 @@ const CROWDED = 60;
 /** Below this projection scale the whole continent is in view. */
 const FAR_SCALE = 2000;
 
-/** Crowded and zoomed out: cover is shading only and sites are dots, so the tracks stay readable. */
-const overview = (s: Scene): boolean => s.frame.sensors.length > CROWDED && s.projection.scale() < FAR_SCALE;
+/** Backdrop sensors stay faint until this close. */
+const CLOSE_SCALE = 4000;
+
+/**
+ * Whether a sensor is drawn as shading and a dot, with no ring or name: backdrop sensors until you
+ * zoom in, and every sensor on a crowded map with the whole continent in view.
+ */
+const plain = (s: Scene, sensor: Sensor): boolean => {
+  const { backdrop, sensors } = s.scenario;
+  if (backdrop?.has(sensor.id)) return s.projection.scale() < CLOSE_SCALE;
+  const own = sensors.length - (backdrop?.size ?? 0);
+  return own > CROWDED && s.projection.scale() < FAR_SCALE;
+};
 
 /** ADS-B and AIS cover: one soft fill per layer with faint edges, under the radar. */
 const broadcastLayer = (ctx: Ctx, s: Scene, kind: 'ads-b' | 'ais', fill: string, edge: string): void => {
@@ -193,7 +204,7 @@ const broadcastLayer = (ctx: Ctx, s: Scene, kind: 'ads-b' | 'ais', fill: string,
   ctx.fill('nonzero');
   ctx.strokeStyle = edge;
   ctx.lineWidth = 0.75;
-  if (!overview(s)) ctx.stroke();
+  if (s.frame.sensors.some(({ sensor }) => sensor.kind === kind && !plain(s, sensor))) ctx.stroke();
 };
 
 const coverageLayer = (ctx: Ctx, s: Scene): void => {
@@ -218,17 +229,16 @@ const coverageLayer = (ctx: Ctx, s: Scene): void => {
   for (const r of rings) path(circleOf(r.at.lon, r.at.lat, r.km));
   ctx.fillStyle = THEME.redFill;
   ctx.fill('nonzero');
-  if (!overview(s)) {
-    ctx.setLineDash([5, 5]);
-    ctx.strokeStyle = 'rgba(224, 82, 76, 0.4)';
-    ctx.lineWidth = 1;
-    for (const r of rings) {
-      ring(p, ctx, r.at.lon, r.at.lat, r.km);
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
-    for (const r of rings) sweep(ctx, s, r.sensor, r.at, r.km);
+  const full = rings.filter((r) => !plain(s, r.sensor));
+  ctx.setLineDash([5, 5]);
+  ctx.strokeStyle = 'rgba(224, 82, 76, 0.4)';
+  ctx.lineWidth = 1;
+  for (const r of full) {
+    ring(p, ctx, r.at.lon, r.at.lat, r.km);
+    ctx.stroke();
   }
+  ctx.setLineDash([]);
+  for (const r of full) sweep(ctx, s, r.sensor, r.at, r.km);
   for (const { sensor, position } of s.frame.sensors) {
     if (sensor.kind !== 'early-warning') continue;
     // Space-watching radars reach thousands of kilometres: an outline only, or it would cover the map.
@@ -329,7 +339,7 @@ const sensorMark = (ctx: Ctx, s: Scene, sensor: Sensor, at: Position): readonly 
   if (!xy) return [];
   // Your own sensors are filled, and their labels always kept, so they stand out from the built-in ones.
   const yours = sensor.id.startsWith('yours-');
-  if (!yours && overview(s) && sensor.kind !== 'early-warning') {
+  if (!yours && plain(s, sensor) && sensor.kind !== 'early-warning') {
     if (sensor.kind !== 'ads-b' && sensor.kind !== 'ais') {
       ctx.fillStyle = THEME.red;
       ctx.fillRect(xy[0] - 1.5, xy[1] - 1.5, 3, 3);
