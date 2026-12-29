@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CIVIL_RADARS, CIVIL_SITES, hasRealRadarNear } from '../src/data/civil.ts';
-import { EUROPE_BOUNDS, EUROPE_RADARS } from '../src/data/europe.ts';
+import { BACKDROP_RADARS, EUROPE_BOUNDS, EUROPE_RADARS } from '../src/data/europe.ts';
+import { SCENARIOS } from '../src/data/scenarios.ts';
 import { canDetect } from '../src/sim/radar.ts';
 
 describe('civil radar list', () => {
@@ -34,5 +35,17 @@ describe('civil radar list', () => {
     const ids = EUROPE_RADARS.map((s) => s.id);
     expect(ids).not.toContain('de-north');
     expect(ids).toContain('ua-north');
+  });
+});
+
+describe('wider Europe behind the UK scenarios', () => {
+  it('stands behind 01, 02 and 04, without early-warning radars', () => {
+    for (const s of SCENARIOS) {
+      if (['01', '02', '04'].includes(s.id)) expect(s.backdrop?.size, s.id).toBe(BACKDROP_RADARS.length);
+      else expect(s.backdrop, s.id).toBeUndefined();
+    }
+    expect(BACKDROP_RADARS.some((r) => r.kind === 'early-warning')).toBe(false);
+    for (const country of ['ru-', 'ua-', 'se-'])
+      expect(BACKDROP_RADARS.some((r) => r.id.startsWith(country))).toBe(true);
   });
 });

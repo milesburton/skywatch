@@ -2,6 +2,7 @@ import { impactTime } from '../sim/ballistic.ts';
 import type { LonLat } from '../sim/geo.ts';
 import type { Affiliation, Scenario, Vehicle, VehicleKind } from '../sim/model.ts';
 import { route } from '../sim/route.ts';
+import { withBackdrop } from './europe.ts';
 import { EARLY_WARNING_SATELLITE, FIXED_SENSORS } from './sensors.ts';
 
 /**
@@ -103,7 +104,7 @@ const endOf = (v: Vehicle): number =>
 export const buildScenario = (c: CustomScenario): Scenario => {
   const vehicles = c.tracks.filter((t) => t.points.length >= 2).map(vehicleOf);
   const last = Math.max(0, ...vehicles.map(endOf));
-  return {
+  return withBackdrop({
     id: CUSTOM_ID,
     title: c.title.trim() || 'Your scenario',
     brief: c.brief.trim() || 'A scenario you wrote. Add tracks under "Write a scenario".',
@@ -111,7 +112,7 @@ export const buildScenario = (c: CustomScenario): Scenario => {
     durationS: Math.min(MAX_DURATION_S, Math.max(600, Math.ceil((last + 300) / 60) * 60)),
     vehicles,
     sensors: [...FIXED_SENSORS, EARLY_WARNING_SATELLITE],
-  };
+  });
 };
 
 // The link: base64url of compact JSON. Every field is checked on the way back in.

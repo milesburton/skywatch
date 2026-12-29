@@ -1,4 +1,4 @@
-import type { Bounds, Sensor } from '../sim/model.ts';
+import type { Bounds, Scenario, Sensor } from '../sim/model.ts';
 import { AIS_RANGE_KM } from '../sim/radar.ts';
 import { CIVIL_RADARS, hasRealRadarNear } from './civil.ts';
 import { FIXED_SENSORS } from './sensors.ts';
@@ -393,6 +393,18 @@ export const EUROPE_RADARS: readonly Sensor[] = [
   ),
   ...COASTAL.map(toSensor('coastal', { rangeKm: COASTAL_RANGE_KM, domains: ['surface'] }, 'Coastal')),
 ];
+
+/**
+ * The radars of wider Europe, added behind the UK-centred scenarios. Early-warning radars are left
+ * out: they reach thousands of kilometres and would rewrite the space lessons.
+ */
+export const BACKDROP_RADARS: readonly Sensor[] = EUROPE_RADARS.filter((s) => s.kind !== 'early-warning');
+
+export const withBackdrop = (s: Scenario): Scenario => ({
+  ...s,
+  sensors: [...s.sensors, ...BACKDROP_RADARS],
+  backdrop: new Set(BACKDROP_RADARS.map((r) => r.id)),
+});
 
 export const ADSB_RECEIVERS: readonly Sensor[] = ADSB.map(
   toSensor('ads-b', { rangeKm: ADSB_RANGE_KM, domains: ['ads-b'] }, 'ADS-B'),

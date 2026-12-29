@@ -23,6 +23,10 @@ description: The controls, what the symbols mean, and how to share a view.
 With the whole of Europe in view, cover is shown as shading and radar sites as dots. Zoom in to see
 range rings, site names and ADS-B and AIS receivers.
 
+Scenarios 01, 02, 04 and your own have the radars of the rest of Europe behind them, drawn faintly
+with a dot for each site until you zoom in. They count: a target they can see is seen. Scenarios 03
+and 05 keep to their few radars, which their lessons depend on.
+
 ## Background traffic
 
 **Background traffic** adds many targets behind the scenario. It is off until you tick it or open a

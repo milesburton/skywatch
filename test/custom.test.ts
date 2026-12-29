@@ -6,6 +6,7 @@ import {
   encodeCustom,
   LIMITS,
 } from '../src/data/custom.ts';
+import { BACKDROP_RADARS } from '../src/data/europe.ts';
 import { EARLY_WARNING_SATELLITE, FIXED_SENSORS } from '../src/data/sensors.ts';
 import { firstDetections } from '../src/sim/engine.ts';
 
@@ -122,7 +123,7 @@ describe('scenarios you write', () => {
   it('build a runnable scenario against the built-in radars', () => {
     const s = buildScenario(written);
     expect(s.title).toBe('North Sea test');
-    expect(s.sensors).toEqual([...FIXED_SENSORS, EARLY_WARNING_SATELLITE]);
+    expect(s.sensors).toEqual([...FIXED_SENSORS, EARLY_WARNING_SATELLITE, ...BACKDROP_RADARS]);
     expect(s.vehicles.map((v) => v.callsign)).toEqual(['TRK 1001', 'TRK 1002', 'TRK 1003']);
     expect(s.vehicles[2]?.motion.type).toBe('ballistic');
     const lastRoute = Math.max(
