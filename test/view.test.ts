@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { SCENARIOS } from '../src/data/scenarios.ts';
 import { FIXED_SENSORS } from '../src/data/sensors.ts';
 import { detectionLog, firstDetections, frameAt } from '../src/sim/engine.ts';
+import { togglePlay } from '../src/view/playback.ts';
 import { profileOf, profileVehicle } from '../src/view/profile.ts';
 import { altitudeText, clock, trackRows, utc } from '../src/view/summary.ts';
-import { projectionFor, zoomAt } from '../src/view/viewport.ts';
+import { projectionFor, resetView, zoomAt } from '../src/view/viewport.ts';
 
 const view = { width: 1200, height: 800, zoom: 1, panX: 0, panY: 0 };
 
@@ -24,6 +25,22 @@ describe('viewport', () => {
     expect(after?.[0]).toBeCloseTo(before?.[0] ?? 0, 6);
     expect(after?.[1]).toBeCloseTo(before?.[1] ?? 0, 6);
     expect(zoomAt(view, 1000, 0, 0).zoom).toBe(12);
+  });
+
+  it('goes back to the scenario framing, keeping the canvas size', () => {
+    const moved = { ...zoomAt(view, 3, 300, 200), panX: 500 };
+    expect(resetView(moved)).toEqual(view);
+  });
+});
+
+describe('play button', () => {
+  it('pauses and resumes where it is', () => {
+    expect(togglePlay({ playing: true, t: 40 }, 600)).toEqual({ playing: false, t: 40 });
+    expect(togglePlay({ playing: false, t: 40 }, 600)).toEqual({ playing: true, t: 40 });
+  });
+
+  it('starts again from the beginning at the end', () => {
+    expect(togglePlay({ playing: false, t: 600 }, 600)).toEqual({ playing: true, t: 0 });
   });
 });
 

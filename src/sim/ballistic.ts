@@ -61,7 +61,10 @@ const arc = (gBurnout: number, p: BallisticPlan) => {
   const r = Math.sqrt(p.apogeeKm / (p.apogeeKm - p.burnoutKm));
   const gPeak = (1 + r * gBurnout) / (1 + r);
   const c = p.apogeeKm / (1 - gPeak) ** 2;
-  return { gPeak, heightKm: (g: number): number => Math.max(0, p.apogeeKm - c * (g - gPeak) ** 2) };
+  // Launch and target on the same spot: no range, so no arc (and no 0/0).
+  const heightKm = (g: number): number =>
+    p.apogeeKm > 0 ? Math.max(0, p.apogeeKm - c * (g - gPeak) ** 2) : 0;
+  return { gPeak, heightKm };
 };
 
 export type BallisticState = { readonly position: Position; readonly phase: Phase };
