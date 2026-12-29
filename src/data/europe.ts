@@ -1,11 +1,12 @@
 import type { Bounds, Sensor } from '../sim/model.ts';
 import { AIS_RANGE_KM } from '../sim/radar.ts';
+import { CIVIL_RADARS, hasRealRadarNear } from './civil.ts';
 import { FIXED_SENSORS } from './sensors.ts';
 
 /**
- * Europe-wide sensors, from the Atlantic to the Urals. Every site here is notional: placed roughly
- * where such a sensor plausibly sits, for illustration, never where a real one is. Ranges are round
- * public figures. See the "Sensors and sources" page of the docs.
+ * Europe-wide sensors, from the Atlantic to the Urals. Civil air traffic radars are real (civil.ts);
+ * every site listed in this file is notional: placed roughly where such a sensor plausibly sits, for
+ * illustration. Ranges are round public figures. See the "Sensors and sources" page of the docs.
  */
 
 /** [id, place, longitude, latitude, site height in metres] */
@@ -383,7 +384,10 @@ const toSensor =
   });
 
 export const EUROPE_RADARS: readonly Sensor[] = [
-  ...AIR.map(toSensor('air-surveillance', { rangeKm: AIR_RANGE_KM, domains: ['air', 'surface'] }, '')),
+  ...CIVIL_RADARS,
+  ...AIR.filter(([, , lon, lat]) => !hasRealRadarNear(lon, lat)).map(
+    toSensor('air-surveillance', { rangeKm: AIR_RANGE_KM, domains: ['air', 'surface'] }, ''),
+  ),
   ...EARLY_WARNING.map(
     toSensor('early-warning', { rangeKm: EARLY_WARNING_RANGE_KM, domains: ['space'] }, 'EW'),
   ),

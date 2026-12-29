@@ -18,6 +18,11 @@ description: The controls, what the symbols mean, and how to share a view.
 - **Map**: scroll to zoom, drag to pan.
 - **Tracks**: click one to bring its label forward on the map and chart its altitude.
 
+## Crowded maps
+
+With the whole of Europe in view, cover is shown as shading and radar sites as dots. Zoom in to see
+range rings, site names and ADS-B and AIS receivers.
+
 ## Background traffic
 
 **Background traffic** adds many targets behind the scenario, off until you tick it (or open a link
