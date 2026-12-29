@@ -51,7 +51,7 @@ active sensors changes, to give first-seen and warning times.
 Recorded or invented traffic is not made of vehicles: `sim/traffic.ts` reads a sample, finds where
 everything is, and files each radar under the 5 degree grid cells it can reach, so a target is only
 compared with radars nearby. `view/traffic.ts` draws dots or shading. Samples live in
-`public/samples/`; `tools/demo-traffic.ts` writes the placeholder.
+`public/samples/`; `tools/ais-sample.ts` cuts the ship sample from a day file.
 
 ## Coordinates
 

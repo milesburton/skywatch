@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import demo from '../public/samples/demo.json';
+import ais from '../public/samples/ais.json';
 import { EUROPE_SENSORS } from '../src/data/europe.ts';
 import { SCENARIOS } from '../src/data/scenarios.ts';
 import { frameAt } from '../src/sim/engine.ts';
@@ -27,8 +27,12 @@ const sample: TrafficSample = {
 const europe = frameAt(SCENARIOS.find((s) => s.id === '07') ?? (SCENARIOS[0] as never), 0).sensors;
 
 describe('traffic sample', () => {
-  it('reads the placeholder sample', () => {
-    expect(parseSample(demo)?.tracks).toHaveLength(400);
+  it('reads the recorded ship sample, which holds no identities', () => {
+    const parsed = parseSample(ais);
+    expect(parsed?.tracks.length).toBe(ais.tracks.length);
+    expect(ais.tracks.length).toBeGreaterThan(100);
+    expect(ais.tracks.every((t) => /^ship-\d+$/.test(t.id))).toBe(true);
+    expect(Object.keys(ais.tracks[0] ?? {}).sort()).toEqual(['from', 'id', 'kind', 'points']);
   });
 
   it('rejects what is not a sample and drops bad tracks', () => {
@@ -62,7 +66,13 @@ describe('radar cover', () => {
   });
 
   it('covers more aircraft high up than low down', () => {
-    const targets = targetsAt(parseSample(demo) as TrafficSample, 0);
+    const targets = Array.from({ length: 200 }, (_, i) => ({
+      id: `${i}`,
+      kind: 'aircraft' as const,
+      lon: -15 + (i % 20) * 3,
+      lat: 37 + Math.floor(i / 20) * 3,
+      altM: 0,
+    }));
     const share = (altM: number): number => withCover(targets, europe, altM).filter((t) => t.covered).length;
     expect(share(10_000)).toBeGreaterThan(share(30));
   });
@@ -91,7 +101,9 @@ describe('traffic drawing', () => {
   });
 
   it('states the share inside cover', () => {
-    expect(coverText([mark(1, true).target, mark(2, false).target], '30 m')).toMatch(/^50% of 2 /);
+    expect(coverText([mark(1, true).target, mark(2, false).target], '30 m')).toMatch(
+      /^50% of 2 ships .*mast height/,
+    );
     expect(coverText([], '30 m')).toBe('No recorded traffic at this moment.');
   });
 });

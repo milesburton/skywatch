@@ -454,7 +454,7 @@ const setTraffic = async (on: boolean): Promise<void> => {
   if (!on || traffic) return;
   trafficNote.textContent = 'Loading traffic...';
   try {
-    const reply = await fetch('samples/demo.json');
+    const reply = await fetch('samples/ais.json');
     traffic = reply.ok ? parseSample(await reply.json()) : null;
   } catch {
     traffic = null;
@@ -474,7 +474,7 @@ const trafficFor = (
   if (covered?.key !== key) {
     covered = { key, targets: withCover(targetsAt(traffic, moment), frame.sensors, state.coverageAltM) };
     const altitude = ALTITUDES.find((a) => a.altM === state.coverageAltM)?.label ?? '';
-    trafficNote.textContent = `${coverText(covered.targets, altitude)} ${traffic.attribution}`;
+    trafficNote.textContent = `${traffic.title}. ${coverText(covered.targets, altitude)} ${traffic.attribution}`;
   }
   return marksOnScreen(covered.targets, projection, state.view.width, state.view.height);
 };

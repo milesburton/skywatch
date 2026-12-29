@@ -95,3 +95,20 @@ space-watching type uses Fylingdales' 4,800 km. They are yours, not anyone's rea
   `world-atlas` package.
 - Satellites: [CelesTrak](https://celestrak.org/) element sets, snapshot of 21 December 2026.
 - Imaging swaths: Sentinel-2 290 km (ESA), Landsat 8 and 9 185 km (USGS), published figures.
+
+## Recorded ships
+
+`public/samples/ais.json` contains data from the [Danish Maritime Authority](http://aisdata.ais.dk/),
+used under the conditions for the use of Danish public data. It is one hour (10:00 to 10:59 UTC,
+15 December 2026) and was modified:
+
+- one position a minute, rounded to 3 decimals, with gaps of up to 5 minutes filled in;
+- MMSI numbers, names, callsigns, destinations and ship types removed;
+- military and law-enforcement ships left out, where the ship reports itself as one;
+- ships that moved less than 500 m in the hour left out.
+
+The data is not to be used to identify people. To rebuild it:
+
+```sh
+unzip -p aisdk-2026-12-15.zip | node tools/ais-sample.ts "15 December 2026" 10 public/samples/ais.json
+```

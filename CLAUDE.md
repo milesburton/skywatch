@@ -8,6 +8,7 @@ TypeScript + canvas, no server. Docs (Starlight) in `docs/`.
   `src/main.ts`.
 - Keep data public and approximate: radar positions from public sources, round range figures,
   notional continental sites, invented scenarios. No real events, no performance data.
+  Recorded traffic samples are background only and carry no identities.
 - Every scenario should teach one thing and have a test that checks it.
 - Explanations go in `docs/`, code comments stay short.
 - Public repo (MIT). Every push to main deploys to GitHub Pages (milesburton.com/skywatch/). Keep homelab
