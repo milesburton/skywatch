@@ -2,7 +2,7 @@ import { interpolate } from '../sim/geo.ts';
 import type { Affiliation, Scenario, ShipClass, Vehicle } from '../sim/model.ts';
 import { parseTles } from '../sim/orbit.ts';
 import { type Leg, racetrack, route } from '../sim/route.ts';
-import { EUROPE_BOUNDS, EUROPE_SENSORS, sensorsNear } from './europe.ts';
+import { EUROPE_BOUNDS, EUROPE_RADARS, EUROPE_SENSORS, sensorsNear } from './europe.ts';
 import { airborneRadar, EARLY_WARNING_SATELLITE, FIXED_SENSORS, shipRadar } from './sensors.ts';
 import tleText from './tle-snapshot.txt?raw';
 
@@ -497,6 +497,8 @@ const europeTraffic: readonly Vehicle[] = [
   },
 ];
 
+const WESTERN_EUROPE = { west: -11, south: 43, east: 22, north: 61 };
+
 export const SCENARIOS: readonly Scenario[] = [
   {
     id: '01',
@@ -670,5 +672,18 @@ export const SCENARIOS: readonly Scenario[] = [
     vehicles: europeTraffic,
     sensors: EUROPE_SENSORS,
     bounds: EUROPE_BOUNDS,
+  },
+  {
+    id: '08',
+    title: 'Who is seen?',
+    brief:
+      'An hour of recorded aircraft and ships, against radar only. You start with targets at 30 m: most are outside cover (yellow). Raise the height and watch the share climb. Aircraft are judged as if at that height. Some radar sites are invented.',
+    epoch: '2026-12-15T10:00:00Z',
+    durationS: 3600,
+    vehicles: [],
+    sensors: sensorsNear([...FIXED_SENSORS, ...EUROPE_RADARS], WESTERN_EUROPE),
+    bounds: WESTERN_EUROPE,
+    traffic: true,
+    coverageAltM: 30,
   },
 ];

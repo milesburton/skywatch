@@ -173,7 +173,7 @@ const ringKm = (sensor: Sensor, at: Position, coverageAltM: number): number =>
 /** More sensors than this count as a crowded map. */
 const CROWDED = 60;
 /** Below this projection scale the whole continent is in view. */
-const FAR_SCALE = 1400;
+const FAR_SCALE = 2000;
 
 /** Crowded and zoomed out: cover is shading only and sites are dots, so the tracks stay readable. */
 const overview = (s: Scene): boolean => s.frame.sensors.length > CROWDED && s.projection.scale() < FAR_SCALE;

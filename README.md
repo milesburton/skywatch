@@ -8,7 +8,7 @@ and real satellites, and when each one is first seen.
 
 Map, ground, naval and airborne radars, scripted traffic, real satellites, ballistic missiles with
 infrared early warning and an altitude panel, imaging satellite passes, fighter reaction times, ships
-with AIS, Europe-wide radar, ADS-B and AIS layers, seven scenarios, and your own sensors and
+with AIS, Europe-wide radar, ADS-B and AIS layers, eight scenarios, and your own sensors and
 scenarios written in the browser and shared by link.
 
 Everything is notional or approximate: invented routes and callsigns, radar positions from public
