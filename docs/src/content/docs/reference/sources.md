@@ -131,3 +131,21 @@ Each entry links the page that names the site (`source`) and the one its positio
 - A notional air radar within 200 km of a real en-route one is left out.
 - Nothing is listed for Russia, Ukraine or Belarus. Nothing could be verified for Sweden, Greece,
   Slovenia, the Faroe Islands or northern and central France, so notional sites stand in there.
+
+## Recorded aircraft
+
+`public/samples/adsb.json` is derived from [adsb.lol's history](https://github.com/adsblol/globe_history_2026)
+and, unlike the rest of the repository, is made available under the
+[Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1.0/). It is one hour (10:00 to
+10:59 UTC, 15 December 2026, the production release) and was modified:
+
+- one position every two minutes, rounded to 2 decimals and the nearest 100 m;
+- only airborne positions inside the map of Europe;
+- addresses, callsigns, registrations and types removed;
+- aircraft flagged as military, or whose owners ask not to be tracked (PIA, LADD), left out.
+
+It holds what adsb.lol's receivers heard, which is not every aircraft. To rebuild it:
+
+```sh
+cat v2026.12.15-planes-readsb-prod-0.tar.a* | node tools/adsb-sample.ts "15 December 2026" 10 public/samples/adsb.json
+```

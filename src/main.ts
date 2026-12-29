@@ -435,7 +435,8 @@ canvas.addEventListener('pointerup', () => {
 
 // Background traffic: off until asked for, then loaded once.
 
-let traffic: TrafficSample | null = null;
+const SAMPLES = ['samples/ais.json', 'samples/adsb.json'];
+let traffic: readonly TrafficSample[] = [];
 let trafficOn = false;
 let trafficMarks: readonly Mark[] = [];
 /** Cover is worked out again only when the moment, height or sensors change. */
@@ -451,15 +452,20 @@ const setTraffic = async (on: boolean): Promise<void> => {
   trafficNote.hidden = !on;
   trafficTip.hidden = true;
   syncAddress();
-  if (!on || traffic) return;
+  if (!on || traffic.length > 0) return;
   trafficNote.textContent = 'Loading traffic...';
   try {
-    const reply = await fetch('samples/ais.json');
-    traffic = reply.ok ? parseSample(await reply.json()) : null;
+    const loaded = await Promise.all(
+      SAMPLES.map(async (path) => {
+        const reply = await fetch(path);
+        return reply.ok ? parseSample(await reply.json()) : null;
+      }),
+    );
+    traffic = loaded.filter((x) => x !== null);
   } catch {
-    traffic = null;
+    traffic = [];
   }
-  if (!traffic) trafficNote.textContent = 'Could not load the traffic sample.';
+  if (traffic.length < SAMPLES.length) trafficNote.textContent = 'Could not load all the traffic samples.';
 };
 trafficBox.addEventListener('change', () => void setTraffic(trafficBox.checked));
 
@@ -468,13 +474,20 @@ const trafficFor = (
   sensorsKey: string,
   projection: ReturnType<typeof projectionFor>,
 ): readonly Mark[] => {
-  if (!trafficOn || !traffic) return [];
+  if (!trafficOn || traffic.length === 0) return [];
   const moment = Math.floor(state.t / 5) * 5;
   const key = `${sensorsKey}|${moment}|${state.coverageAltM}`;
   if (covered?.key !== key) {
-    covered = { key, targets: withCover(targetsAt(traffic, moment), frame.sensors, state.coverageAltM) };
+    covered = {
+      key,
+      targets: withCover(
+        traffic.flatMap((sample) => targetsAt(sample, moment)),
+        frame.sensors,
+        state.coverageAltM,
+      ),
+    };
     const altitude = ALTITUDES.find((a) => a.altM === state.coverageAltM)?.label ?? '';
-    trafficNote.textContent = `${traffic.title}. ${coverText(covered.targets, altitude)} ${traffic.attribution}`;
+    trafficNote.textContent = `${coverText(covered.targets, altitude)} Recorded: ${traffic.map((x) => `${x.title}. ${x.attribution}`).join(' ')}`;
   }
   return marksOnScreen(covered.targets, projection, state.view.width, state.view.height);
 };

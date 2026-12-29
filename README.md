@@ -35,3 +35,6 @@ roadmap. Read it in [`docs/src/content/docs/`](docs/src/content/docs/), or run i
 ## Licence
 
 [MIT](LICENSE).
+
+Data files in `public/samples/` and `src/data/civil-radars.json` carry their own terms: see
+[Sensors and sources](docs/src/content/docs/reference/sources.md).
