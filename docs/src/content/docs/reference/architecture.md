@@ -46,6 +46,13 @@ src/
 `firstDetections` samples the whole scenario every 5 seconds once, when the scenario or the set of
 active sensors changes, to give first-seen and warning times.
 
+## Background traffic
+
+Recorded or invented traffic is not made of vehicles: `sim/traffic.ts` reads a sample, finds where
+everything is, and files each radar under the 5 degree grid cells it can reach, so a target is only
+compared with radars nearby. `view/traffic.ts` draws dots or shading. Samples live in
+`public/samples/`; `tools/demo-traffic.ts` writes the placeholder.
+
 ## Coordinates
 
 Everything in `sim/` uses longitude and latitude in degrees and altitude in metres on a spherical

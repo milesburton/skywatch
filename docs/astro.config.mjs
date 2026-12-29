@@ -36,6 +36,7 @@ export default defineConfig({
             { label: 'Architecture', slug: 'reference/architecture' },
             { label: 'Sensors and sources', slug: 'reference/sources' },
             { label: 'Roadmap', slug: 'reference/roadmap' },
+            { label: 'Plan: real traffic and radars', slug: 'reference/plan-real-data' },
           ],
         },
       ],

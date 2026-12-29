@@ -19,6 +19,8 @@ export const THEME = {
   ais: '#6fc7c0',
   aisFill: 'rgba(111, 199, 192, 0.09)',
   aisEdge: 'rgba(111, 199, 192, 0.3)',
+  trafficCovered: '#8793a3',
+  trafficUncovered: '#c8b26a',
   font: '"JetBrains Mono", "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace',
 } as const;
 
