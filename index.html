@@ -68,9 +68,7 @@
         <h2>Tracks</h2>
         <ul class="tracks" id="tracks"></ul>
         <p class="about">An educational simulation; scenarios are notional; civil radar sites are from public sources, other continental sites invented; background traffic is a recording.
-          <a href="https://github.com/milesburton/skywatch">Source and docs</a> ·
-          <a href="https://github.com/milesburton/skywatch/blob/main/docs/src/content/docs/reference/attribution.md">Credits</a> ·
-          <a href="THIRD-PARTY-NOTICES.txt">Licences</a></p>
+         </p>
       </aside>
       <section class="timeline" aria-label="Time controls">
         <button type="button" id="play" class="btn">Pause</button>
@@ -78,6 +76,16 @@
         <input id="scrub" type="range" min="0" max="1800" step="1" value="0" aria-label="Scenario time" />
         <output id="clock">T+00:00</output>
       </section>
+      <footer class="footer">
+        <span id="build"></span>
+        <span>Non-commercial educational simulation · MIT · © Miles Burton</span>
+        <nav aria-label="About this project">
+          <a href="https://github.com/milesburton/skywatch">Source and docs</a>
+          <a href="https://github.com/milesburton/skywatch/blob/main/docs/src/content/docs/reference/attribution.md">Credits</a>
+          <a href="THIRD-PARTY-NOTICES.txt">Licences</a>
+          <a href="https://milesburton.com/">milesburton.com</a>
+        </nav>
+      </footer>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
