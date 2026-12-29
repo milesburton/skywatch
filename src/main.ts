@@ -35,9 +35,11 @@ import {
 import { type InterceptPlan, withResponses } from './sim/intercept.ts';
 import type { Scenario } from './sim/model.ts';
 import { allPassesOver, type Pass } from './sim/passes.ts';
+import { type CoveredTarget, parseSample, type TrafficSample, targetsAt, withCover } from './sim/traffic.ts';
 import { drawScene, type Trail } from './view/draw.ts';
 import { togglePlay } from './view/playback.ts';
 import { clock, seenText, trackRows, utc } from './view/summary.ts';
+import { coverText, type Mark, markNear, marksOnScreen, markText } from './view/traffic.ts';
 import { projectionFor, resetView, type Viewport, zoomAt } from './view/viewport.ts';
 import { addPoint, mountWriter } from './writer.ts';
 
@@ -269,6 +271,7 @@ const syncAddress = (): void => {
   const c = state.custom;
   const written = c.tracks.length > 0 || c.title !== '' || c.brief !== '';
   keep('s', written ? encodeCustom(c) : null);
+  keep('traffic', trafficOn ? 'on' : null);
   if (state.scenarioIndex === CUSTOM_INDEX) keep('scenario', CUSTOM_ID);
   window.history.replaceState(null, '', url);
 };
@@ -430,6 +433,67 @@ canvas.addEventListener('pointerup', () => {
   drag = null;
 });
 
+// Background traffic: off until asked for, then loaded once.
+
+let traffic: TrafficSample | null = null;
+let trafficOn = false;
+let trafficMarks: readonly Mark[] = [];
+/** Cover is worked out again only when the moment, height or sensors change. */
+let covered: { readonly key: string; readonly targets: readonly CoveredTarget[] } | null = null;
+
+const trafficBox = $<HTMLInputElement>('traffic');
+const trafficNote = $('traffic-note');
+const trafficTip = $('traffic-tip');
+
+const setTraffic = async (on: boolean): Promise<void> => {
+  trafficOn = on;
+  trafficBox.checked = on;
+  trafficNote.hidden = !on;
+  trafficTip.hidden = true;
+  syncAddress();
+  if (!on || traffic) return;
+  trafficNote.textContent = 'Loading traffic...';
+  try {
+    const reply = await fetch('samples/demo.json');
+    traffic = reply.ok ? parseSample(await reply.json()) : null;
+  } catch {
+    traffic = null;
+  }
+  if (!traffic) trafficNote.textContent = 'Could not load the traffic sample.';
+};
+trafficBox.addEventListener('change', () => void setTraffic(trafficBox.checked));
+
+const trafficFor = (
+  frame: ReturnType<typeof frameAt>,
+  sensorsKey: string,
+  projection: ReturnType<typeof projectionFor>,
+): readonly Mark[] => {
+  if (!trafficOn || !traffic) return [];
+  const moment = Math.floor(state.t / 5) * 5;
+  const key = `${sensorsKey}|${moment}|${state.coverageAltM}`;
+  if (covered?.key !== key) {
+    covered = { key, targets: withCover(targetsAt(traffic, moment), frame.sensors, state.coverageAltM) };
+    const altitude = ALTITUDES.find((a) => a.altM === state.coverageAltM)?.label ?? '';
+    trafficNote.textContent = `${coverText(covered.targets, altitude)} ${traffic.attribution}`;
+  }
+  return marksOnScreen(covered.targets, projection, state.view.width, state.view.height);
+};
+
+canvas.addEventListener('pointermove', (e) => {
+  const r = canvas.getBoundingClientRect();
+  const x = e.clientX - r.left;
+  const y = e.clientY - r.top;
+  const mark = drag ? null : markNear(trafficMarks, x, y);
+  trafficTip.hidden = !mark;
+  if (!mark) return;
+  trafficTip.textContent = markText(mark);
+  trafficTip.style.left = `${x + 12}px`;
+  trafficTip.style.top = `${y + 12}px`;
+});
+canvas.addEventListener('pointerleave', () => {
+  trafficTip.hidden = true;
+});
+
 // Drawing
 
 /** Matches the canvas's pixels to its size on screen. Only when it changed: resizing wipes the canvas. */
@@ -524,14 +588,17 @@ const renderPanel = (
 
 /** Draws the current state. Called every frame, and straight after a resize. */
 const draw = (now: number): void => {
-  const { scenario, first, log, passes, plans } = activeScenario();
+  const { key, scenario, first, log, passes, plans } = activeScenario();
   try {
     const epochMs = Date.parse(scenario.epoch);
     const frame = frameAt(scenario, state.t);
+    const projection = projectionFor(state.view, scenario.bounds);
+    trafficMarks = trafficFor(frame, key, projection);
     drawScene(ctx, {
       width: state.view.width,
       height: state.view.height,
-      projection: projectionFor(state.view, scenario.bounds),
+      projection,
+      traffic: trafficMarks,
       land,
       scenario,
       frame,
@@ -585,4 +652,5 @@ loadScenario();
 renderPlacing();
 writer.render();
 resize();
+if (params.get('traffic') === 'on') void setTraffic(true);
 requestAnimationFrame(tick);

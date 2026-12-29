@@ -18,6 +18,17 @@ description: The controls, what the symbols mean, and how to share a view.
 - **Map**: scroll to zoom, drag to pan.
 - **Tracks**: click one to bring its label forward on the map and chart its altitude.
 
+## Background traffic
+
+**Background traffic** adds many targets behind the scenario, off until you tick it (or open a link
+with `traffic=on`). For now it is an invented placeholder, one hour long; recorded AIS and ADS-B
+samples will replace it.
+
+- Grey is inside the scenario's radar cover, yellow is outside it.
+- Aircraft are judged as if at the chosen coverage height, ships at mast height.
+- With more than 1,500 targets on screen the dots become shading. Zoom in for dots, and point at
+  one to see what it is.
+
 ## Placing your own sensors
 
 Under **Your sensors**, pick a type, then click the map to place it (a drag still pans; Esc stops

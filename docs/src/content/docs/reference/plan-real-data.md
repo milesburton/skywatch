@@ -36,13 +36,13 @@ military or unidentified, and include air defence radars, so they are never impo
   `public/samples/`, loaded only when the layer is switched on. Target: under 1 MB compressed each.
 - **Level of detail:** density shading when zoomed out; small dim dots when zoomed in; no labels
   except on hover or click.
-- **Highlight only what teaches:** targets outside all radar cover, and ships seen by radar but
-  not by AIS.
+- **Highlight only what teaches:** targets outside all radar cover. A recording cannot show ships
+  with AIS off, since it only holds those that were transmitting.
 - **One number in the panel:** the share of traffic inside radar cover at the chosen height.
 
 ## Steps, one pull request each
 
-1. **Traffic layer.** Format, loader, drawing, toggle and the coverage share, tested on a small
+1. **Traffic layer** (built). Format, loader, drawing, toggle and the coverage share, tested on a small
    invented sample. Done when 5,000 targets pan and zoom smoothly and scenarios 01 to 07 are unchanged.
 2. **AIS sample.** A script (`tools/ais-sample.ts`) cuts one hour from a Danish day, thins,
    anonymises and filters it. Attribution on the page and in the docs.

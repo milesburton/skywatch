@@ -7,7 +7,7 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!dist", "!coverage", "!docs", "!data", "!test/fixtures"]
+    "includes": ["**", "!dist", "!coverage", "!docs", "!data", "!test/fixtures", "!public/samples"]
   },
   "formatter": {
     "enabled": true,

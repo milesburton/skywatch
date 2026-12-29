@@ -16,6 +16,7 @@
           <span id="title">QUIET SKIES</span>
         </div>
         <p class="error" id="error" role="alert" hidden></p>
+        <p class="traffic-tip" id="traffic-tip" hidden></p>
         <p class="footnote">VISUALISATION · TRAJECTORIES NOTIONAL · SITE POSITIONS AND RANGES APPROXIMATE, FROM PUBLIC SOURCES</p>
       </section>
       <aside class="panel" aria-label="Controls and tracks">
@@ -31,6 +32,8 @@
         <fieldset class="field">
           <legend>Layers</legend>
           <div class="layers" id="layers"></div>
+          <div class="layers"><label><input type="checkbox" id="traffic" /> Background traffic</label></div>
+          <p class="hint" id="traffic-note" hidden></p>
         </fieldset>
         <details class="field">
           <summary>Sensors</summary>

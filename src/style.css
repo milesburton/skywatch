@@ -406,3 +406,14 @@ canvas.placing {
 .about a {
   color: var(--text);
 }
+
+.traffic-tip {
+  position: absolute;
+  margin: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  pointer-events: none;
+  white-space: nowrap;
+}

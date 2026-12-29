@@ -10,6 +10,7 @@ import { type Label, placeLabels as place } from './labels.ts';
 import { drawPasses, drawProfile, drawReactions, profileOf, profileVehicle } from './profile.ts';
 import { clock } from './summary.ts';
 import { font, THEME } from './theme.ts';
+import { drawTraffic, type Mark } from './traffic.ts';
 
 /** Draws one frame of the map. Takes everything it needs and keeps nothing between calls. */
 
@@ -41,6 +42,8 @@ export type Scene = {
   readonly plans: readonly InterceptPlan[];
   /** Points of a track being drawn in the scenario writer. */
   readonly draft: readonly LonLat[];
+  /** Recorded background traffic on screen; empty when the layer is off. */
+  readonly traffic: readonly Mark[];
 };
 
 const PHASE_TAG: Readonly<Record<Phase, string>> = {
@@ -695,6 +698,7 @@ export const drawScene = (ctx: Ctx, s: Scene): void => {
   ctx.stroke();
   placeLabels(ctx, s.projection);
   coverageLayer(ctx, s);
+  drawTraffic(ctx, s.traffic);
   for (const v of s.scenario.vehicles) swathStrip(ctx, s, v, s.swaths.get(v.id) ?? []);
   const sites = s.frame.sensors.flatMap(({ sensor, position }) => sensorMark(ctx, s, sensor, position));
   const target = objective(ctx, s);
