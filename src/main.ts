@@ -36,6 +36,7 @@ import { type InterceptPlan, withResponses } from './sim/intercept.ts';
 import type { Scenario } from './sim/model.ts';
 import { allPassesOver, type Pass } from './sim/passes.ts';
 import { type CoveredTarget, parseSample, type TrafficSample, targetsAt, withCover } from './sim/traffic.ts';
+import { buildLinks } from './view/build-info.ts';
 import { drawScene, type Trail } from './view/draw.ts';
 import { togglePlay } from './view/playback.ts';
 import { clock, seenText, trackRows, utc } from './view/summary.ts';
@@ -675,6 +676,15 @@ const tick = (now: number): void => {
   requestAnimationFrame(tick);
 };
 
+$('build').replaceChildren(
+  ...buildLinks(__VERSION__, __BUILD_COMMIT__, __BUILD_DATE__).map(({ text, href, title }) => {
+    const a = document.createElement('a');
+    a.textContent = text;
+    a.href = href;
+    a.title = title;
+    return a;
+  }),
+);
 scenarioSelect.value = String(state.scenarioIndex);
 loadScenario();
 renderPlacing();
