@@ -36,8 +36,9 @@ import { type InterceptPlan, withResponses } from './sim/intercept.ts';
 import type { Scenario } from './sim/model.ts';
 import { allPassesOver, type Pass } from './sim/passes.ts';
 import { drawScene, type Trail } from './view/draw.ts';
+import { togglePlay } from './view/playback.ts';
 import { clock, seenText, trackRows, utc } from './view/summary.ts';
-import { projectionFor, type Viewport, zoomAt } from './view/viewport.ts';
+import { projectionFor, resetView, type Viewport, zoomAt } from './view/viewport.ts';
 import { addPoint, mountWriter } from './writer.ts';
 
 /**
@@ -198,6 +199,7 @@ scenarioSelect.addEventListener('change', () => {
     disabled: new Set(),
     selected: null,
     playing: true,
+    view: resetView(state.view),
   });
   loadScenario();
 });
@@ -280,7 +282,7 @@ const setCustom = (custom: CustomScenario): void => {
     t: 0,
     playing: true,
     selected: null,
-    ...(switching ? { disabled: new Set<string>() } : {}),
+    ...(switching ? { disabled: new Set<string>(), view: resetView(state.view) } : {}),
   });
   scenarioSelect.value = String(CUSTOM_INDEX);
   refreshCustomOption();
@@ -369,7 +371,7 @@ const loadScenario = (): void => {
   );
 };
 
-$('play').addEventListener('click', () => set({ playing: !state.playing }));
+$('play').addEventListener('click', () => set(togglePlay(state, activeScenario().scenario.durationS)));
 $<HTMLInputElement>('scrub').addEventListener('input', (e) => {
   set({ t: Number((e.target as HTMLInputElement).value), playing: false });
 });

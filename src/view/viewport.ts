@@ -53,3 +53,6 @@ export const zoomAt = (v: Viewport, factor: number, x: number, y: number): Viewp
   // The point under the cursor, relative to the centre, scales by k; shift the pan to undo that.
   return { ...v, zoom, panX: x - cx - (x - cx - v.panX) * k, panY: y - cy - (y - cy - v.panY) * k };
 };
+
+/** Back to the scenario's own framing, keeping the canvas size. */
+export const resetView = (v: Viewport): Viewport => ({ ...v, zoom: 1, panX: 0, panY: 0 });

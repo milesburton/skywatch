@@ -59,3 +59,10 @@ describe('ballistic state', () => {
     expect(order).toEqual(['boost', 'midcourse', 'reentry']);
   });
 });
+
+describe('launch and target on the same spot', () => {
+  it('stays on the ground rather than losing its height', () => {
+    const state = ballisticState({ launch: [1, 52], target: [1, 52], launchT: 0 }, 100);
+    expect(state?.position.altM).toBe(0);
+  });
+});
