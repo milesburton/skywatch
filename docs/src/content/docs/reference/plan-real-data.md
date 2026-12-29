@@ -44,7 +44,7 @@ military or unidentified, and include air defence radars, so they are never impo
 
 1. **Traffic layer** (built). Format, loader, drawing, toggle and the coverage share, tested on a small
    invented sample. Done when 5,000 targets pan and zoom smoothly and scenarios 01 to 07 are unchanged.
-2. **AIS sample.** A script (`tools/ais-sample.ts`) cuts one hour from a Danish day, thins,
+2. **AIS sample** (built). A script (`tools/ais-sample.ts`) cuts one hour from a Danish day, thins,
    anonymises and filters it. Attribution on the page and in the docs.
 3. **Scenario 08, "Who is seen?"** Teaches that coverage depends on height, using the sample,
    with a test.

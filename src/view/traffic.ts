@@ -87,5 +87,11 @@ export const coverText = (targets: readonly CoveredTarget[], altitude: string): 
   if (targets.length === 0) return 'No recorded traffic at this moment.';
   const n = targets.filter((t) => t.covered).length;
   const percent = Math.round((n / targets.length) * 100);
-  return `${percent}% of ${targets.length.toLocaleString('en-GB')} inside this scenario's radar cover: aircraft as if at ${altitude}, ships at mast height.`;
+  const ships = targets.filter((t) => t.kind === 'ship').length;
+  const what = ships === targets.length ? 'ships' : ships === 0 ? 'aircraft' : 'ships and aircraft';
+  const how = [
+    ships < targets.length ? `aircraft as if at ${altitude}` : '',
+    ships > 0 ? 'ships at mast height' : '',
+  ].filter(Boolean);
+  return `${percent}% of ${targets.length.toLocaleString('en-GB')} ${what} inside this scenario's radar cover (${how.join(', ')}).`;
 };

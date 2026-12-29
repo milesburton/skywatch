@@ -21,8 +21,8 @@ description: The controls, what the symbols mean, and how to share a view.
 ## Background traffic
 
 **Background traffic** adds many targets behind the scenario, off until you tick it (or open a link
-with `traffic=on`). For now it is an invented placeholder, one hour long; recorded AIS and ADS-B
-samples will replace it.
+with `traffic=on`). It is a recording: ships under way in Danish waters from 10:00 to 10:59 UTC on
+15 December 2026, played from the start of the scenario whatever its clock says. Aircraft will follow.
 
 - Grey is inside the scenario's radar cover, yellow is outside it.
 - Aircraft are judged as if at the chosen coverage height, ships at mast height.
