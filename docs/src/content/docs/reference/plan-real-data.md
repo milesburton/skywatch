@@ -46,7 +46,7 @@ military or unidentified, and include air defence radars, so they are never impo
    invented sample. Done when 5,000 targets pan and zoom smoothly and scenarios 01 to 07 are unchanged.
 2. **AIS sample** (built). A script (`tools/ais-sample.ts`) cuts one hour from a Danish day, thins,
    anonymises and filters it. Attribution on the page and in the docs.
-3. **Scenario 08, "Who is seen?"** Teaches that coverage depends on height, using the sample,
+3. **Scenario 08, "Who is seen?"** (built) Teaches that coverage depends on height, using the sample,
    with a test.
 4. **ADS-B sample** (built). The same treatment for one hour of adsb.lol over Europe, with its ODbL notice.
 5. **Civil radars** (built, done before steps 3 and 4). A curated list: name, position, type (en-route or airport) and a source link

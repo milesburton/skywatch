@@ -30,6 +30,11 @@ in `src/sim/radar.ts`; the coverage rings on the map use `detectionRangeKm`, the
 
 ## What the scenarios show
 
+**08 Who is seen?** puts an hour of recorded aircraft against the radars of western Europe. At 30 m
+most are outside cover; raise the height and the share climbs, because each radar's horizon moves
+further out. The aircraft are judged as if at the chosen height, not at the height they flew, and
+some of the radar sites are invented.
+
 - A low flyer heading for a 100 m radar at 900 km/h is seen with about four minutes to spare. The
   same aircraft at 10,000 m is seen about 20 minutes earlier, as soon as it comes within 400 km.
 - Lifting the radar is what helps: an airborne radar at 9,000 m pushes the line of sight to the low

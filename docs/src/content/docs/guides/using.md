@@ -25,8 +25,8 @@ range rings, site names and ADS-B and AIS receivers.
 
 ## Background traffic
 
-**Background traffic** adds many targets behind the scenario, off until you tick it (or open a link
-with `traffic=on`). It is a recording: ships under way in Danish waters from 10:00 to 10:59 UTC on
+**Background traffic** adds many targets behind the scenario. It is off until you tick it or open a
+link with `traffic=on`, except in scenario 08, which is built around it. It is a recording: ships under way in Danish waters from 10:00 to 10:59 UTC on
 15 December 2026, and aircraft over Europe in the same hour. It plays from the start of the scenario
 whatever its clock says.
 

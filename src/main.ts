@@ -103,7 +103,7 @@ let state: State = {
   // A shared moment opens paused on that moment.
   playing: !params.has('t'),
   speed: 30,
-  coverageAltM: linkedAlt ?? 10000,
+  coverageAltM: linkedAlt ?? SCENARIOS[linked]?.coverageAltM ?? 10000,
   disabled: new Set(),
   hidden: decodeLayers(params.get('hide')),
   placed: decodePlaced(params.get('add')),
@@ -194,7 +194,16 @@ const refreshCustomOption = (): void => {
   customOption.textContent = `Yours · ${state.custom.title.trim() || 'Your scenario'}`;
 };
 refreshCustomOption();
+/** Takes up what a scenario opens with, and puts back what the one before had changed. */
+const applyOpening = (before: Scenario, next: Scenario): void => {
+  const altM = next.coverageAltM ?? (before.coverageAltM === undefined ? undefined : 10_000);
+  if (altM !== undefined) set({ coverageAltM: altM });
+  if (next.traffic) void setTraffic(true);
+  else if (before.traffic) void setTraffic(false);
+};
+
 scenarioSelect.addEventListener('change', () => {
+  const before = base();
   set({
     scenarioIndex: Number(scenarioSelect.value),
     t: 0,
@@ -203,6 +212,7 @@ scenarioSelect.addEventListener('change', () => {
     playing: true,
     view: resetView(state.view),
   });
+  applyOpening(before, base());
   loadScenario();
 });
 
@@ -279,6 +289,7 @@ const syncAddress = (): void => {
 /** Changes your scenario and switches to it, from the start. */
 const setCustom = (custom: CustomScenario): void => {
   const switching = state.scenarioIndex !== CUSTOM_INDEX;
+  const before = base();
   set({
     custom,
     scenarioIndex: CUSTOM_INDEX,
@@ -288,6 +299,7 @@ const setCustom = (custom: CustomScenario): void => {
     ...(switching ? { disabled: new Set<string>(), view: resetView(state.view) } : {}),
   });
   scenarioSelect.value = String(CUSTOM_INDEX);
+  if (switching) applyOpening(before, base());
   refreshCustomOption();
   syncAddress();
   loadScenario();
@@ -444,12 +456,14 @@ let covered: { readonly key: string; readonly targets: readonly CoveredTarget[] 
 
 const trafficBox = $<HTMLInputElement>('traffic');
 const trafficNote = $('traffic-note');
+const trafficCredit = $('traffic-credit');
 const trafficTip = $('traffic-tip');
 
 const setTraffic = async (on: boolean): Promise<void> => {
   trafficOn = on;
   trafficBox.checked = on;
   trafficNote.hidden = !on;
+  trafficCredit.hidden = !on;
   trafficTip.hidden = true;
   syncAddress();
   if (!on || traffic.length > 0) return;
@@ -487,7 +501,8 @@ const trafficFor = (
       ),
     };
     const altitude = ALTITUDES.find((a) => a.altM === state.coverageAltM)?.label ?? '';
-    trafficNote.textContent = `${coverText(covered.targets, altitude)} Recorded: ${traffic.map((x) => `${x.title}. ${x.attribution}`).join(' ')}`;
+    trafficNote.textContent = coverText(covered.targets, altitude);
+    trafficCredit.textContent = `Recorded: ${traffic.map((x) => `${x.title}. ${x.attribution}`).join(' ')}`;
   }
   return marksOnScreen(covered.targets, projection, state.view.width, state.view.height);
 };
@@ -665,5 +680,5 @@ loadScenario();
 renderPlacing();
 writer.render();
 resize();
-if (params.get('traffic') === 'on') void setTraffic(true);
+if (params.get('traffic') === 'on' || base().traffic) void setTraffic(true);
 requestAnimationFrame(tick);

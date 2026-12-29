@@ -417,3 +417,9 @@ canvas.placing {
   pointer-events: none;
   white-space: nowrap;
 }
+
+.credit {
+  margin: 4px 0 0;
+  font-size: 9px;
+  opacity: 0.6;
+}

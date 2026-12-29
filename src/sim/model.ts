@@ -110,4 +110,7 @@ export type Scenario = {
   /** Where the map opens; the UK and its approaches when left out. */
   readonly bounds?: Bounds;
   readonly responders?: readonly Responder[];
+  /** Opens with the recorded background traffic on, and at this coverage height. */
+  readonly traffic?: boolean;
+  readonly coverageAltM?: number;
 };
