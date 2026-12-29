@@ -32,6 +32,12 @@ The Starlight site in `docs/` covers the concepts (radar horizon, layered defenc
 Mercator map), how to use it and write scenarios, the architecture, every sensor's source, and the
 roadmap. Read it in [`docs/src/content/docs/`](docs/src/content/docs/), or run it locally as above.
 
-## Licence
+## Licence and credits
 
-[MIT](LICENSE).
+A non-commercial educational project. The code and text are [MIT](LICENSE).
+
+Third-party data and software keep their own terms: the Danish Maritime Authority, adsb.lol,
+OpenStreetMap contributors, Ofcom, CelesTrak, Natural Earth, Mike Bostock's D3 and TopoJSON
+libraries, satellite.js and others. See
+[Credits and licences](docs/src/content/docs/reference/attribution.md) and
+[third-party notices](public/THIRD-PARTY-NOTICES.txt).

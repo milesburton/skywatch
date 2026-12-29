@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import adsb from '../public/samples/adsb.json';
 import ais from '../public/samples/ais.json';
 import { EUROPE_SENSORS } from '../src/data/europe.ts';
 import { SCENARIOS } from '../src/data/scenarios.ts';
@@ -33,6 +34,13 @@ describe('traffic sample', () => {
     expect(ais.tracks.length).toBeGreaterThan(100);
     expect(ais.tracks.every((t) => /^ship-\d+$/.test(t.id))).toBe(true);
     expect(Object.keys(ais.tracks[0] ?? {}).sort()).toEqual(['from', 'id', 'kind', 'points']);
+  });
+
+  it('reads the recorded aircraft sample, which holds no identities', () => {
+    expect(parseSample(adsb)?.tracks.length).toBe(adsb.tracks.length);
+    expect(adsb.tracks.length).toBeGreaterThan(1000);
+    expect(adsb.tracks.every((t) => /^air-\d+$/.test(t.id))).toBe(true);
+    expect(Object.keys(adsb.tracks[0] ?? {}).sort()).toEqual(['from', 'id', 'kind', 'points']);
   });
 
   it('rejects what is not a sample and drops bad tracks', () => {
@@ -101,8 +109,8 @@ describe('traffic drawing', () => {
   });
 
   it('states the share inside cover', () => {
-    expect(coverText([mark(1, true).target, mark(2, false).target], '30 m')).toMatch(
-      /^50% of 2 ships .*mast height/,
+    expect(coverText([mark(1, true).target, mark(2, false).target], '30 m')).toBe(
+      "Inside this scenario's radar cover: 50% of 2 ships, at mast height.",
     );
     expect(coverText([], '30 m')).toBe('No recorded traffic at this moment.');
   });

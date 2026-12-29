@@ -83,15 +83,21 @@ export const markText = ({ target: t }: Mark): string =>
     t.covered ? 'inside radar cover' : 'outside radar cover',
   ].join(' · ');
 
+const share = (targets: readonly CoveredTarget[]): string => {
+  const n = targets.filter((t) => t.covered).length;
+  return `${Math.round((n / targets.length) * 100)}% of ${targets.length.toLocaleString('en-GB')}`;
+};
+
+/** Aircraft and ships are counted apart: they are judged differently. */
 export const coverText = (targets: readonly CoveredTarget[], altitude: string): string => {
   if (targets.length === 0) return 'No recorded traffic at this moment.';
-  const n = targets.filter((t) => t.covered).length;
-  const percent = Math.round((n / targets.length) * 100);
-  const ships = targets.filter((t) => t.kind === 'ship').length;
-  const what = ships === targets.length ? 'ships' : ships === 0 ? 'aircraft' : 'ships and aircraft';
-  const how = [
-    ships < targets.length ? `aircraft as if at ${altitude}` : '',
-    ships > 0 ? 'ships at mast height' : '',
-  ].filter(Boolean);
-  return `${percent}% of ${targets.length.toLocaleString('en-GB')} ${what} inside this scenario's radar cover (${how.join(', ')}).`;
+  const air = targets.filter((t) => t.kind === 'aircraft');
+  const sea = targets.filter((t) => t.kind === 'ship');
+  return [
+    "Inside this scenario's radar cover:",
+    air.length > 0 ? `${share(air)} aircraft, as if at ${altitude}.` : '',
+    sea.length > 0 ? `${share(sea)} ships, at mast height.` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 };
