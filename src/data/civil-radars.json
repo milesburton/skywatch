@@ -1,0 +1,1382 @@
+[
+  {
+    "id": "civ-buschberg",
+    "name": "Buschberg",
+    "country": "Austria",
+    "lon": 16.3956,
+    "lat": 48.577,
+    "type": "en-route",
+    "source": "https://www.openstreetmap.org/way/1110752839",
+    "coordSource": "https://www.openstreetmap.org/way/1110752839"
+  },
+  {
+    "id": "civ-feichtberg",
+    "name": "Feichtberg",
+    "country": "Austria",
+    "lon": 13.6853,
+    "lat": 48.4708,
+    "type": "en-route",
+    "source": "https://www.austrocontrol.at/en/atm/ats_engineering/radarsurveillance",
+    "coordSource": "https://www.openstreetmap.org/way/413104111"
+  },
+  {
+    "id": "civ-koralpe-groer-speikkogel",
+    "name": "Koralpe (Großer Speikkogel)",
+    "country": "Austria",
+    "lon": 14.9711,
+    "lat": 46.7871,
+    "type": "en-route",
+    "source": "https://www.austrocontrol.at/en/atm/ats_engineering/radarsurveillance",
+    "coordSource": "https://www.openstreetmap.org/way/974159150"
+  },
+  {
+    "id": "civ-wien-schwechat-airport-radar",
+    "name": "Wien-Schwechat airport radar",
+    "country": "Austria",
+    "lon": 16.561,
+    "lat": 48.1044,
+    "type": "airport",
+    "source": "https://www.austrocontrol.at/flugsicherung/technik",
+    "coordSource": "https://www.openstreetmap.org/way/322869354"
+  },
+  {
+    "id": "civ-bertem",
+    "name": "Bertem",
+    "country": "Belgium",
+    "lon": 4.617,
+    "lat": 50.8713,
+    "type": "en-route",
+    "source": "https://www.openstreetmap.org/way/96095135",
+    "coordSource": "https://www.openstreetmap.org/way/96095135"
+  },
+  {
+    "id": "civ-burgas-airport-tar",
+    "name": "Burgas airport TAR",
+    "country": "Bulgaria",
+    "lon": 27.5153,
+    "lat": 42.5702,
+    "type": "airport",
+    "source": "https://www.bulatsa.com/en/activities/air-navigation-services/technical-activities/surveillance/",
+    "coordSource": "https://www.openstreetmap.org/way/26166412"
+  },
+  {
+    "id": "civ-cherni-vrah-radar",
+    "name": "Cherni Vrah radar",
+    "country": "Bulgaria",
+    "lon": 23.2793,
+    "lat": 42.5631,
+    "type": "en-route",
+    "source": "https://www.bulatsa.com/en/activities/air-navigation-services/technical-activities/surveillance/",
+    "coordSource": "https://www.openstreetmap.org/node/26862677"
+  },
+  {
+    "id": "civ-shabla-radar",
+    "name": "Shabla radar",
+    "country": "Bulgaria",
+    "lon": 28.5339,
+    "lat": 43.5407,
+    "type": "en-route",
+    "source": "https://www.bulatsa.com/en/activities/air-navigation-services/technical-activities/surveillance/",
+    "coordSource": "https://www.openstreetmap.org/node/273488967"
+  },
+  {
+    "id": "civ-sofia-airport-tar",
+    "name": "Sofia airport TAR",
+    "country": "Bulgaria",
+    "lon": 23.4178,
+    "lat": 42.6955,
+    "type": "airport",
+    "source": "https://www.bulatsa.com/en/activities/air-navigation-services/technical-activities/surveillance/",
+    "coordSource": "https://www.openstreetmap.org/relation/23001868"
+  },
+  {
+    "id": "civ-varbitsa-pass-radar",
+    "name": "Varbitsa Pass radar",
+    "country": "Bulgaria",
+    "lon": 26.6656,
+    "lat": 42.9323,
+    "type": "en-route",
+    "source": "https://www.bulatsa.com/en/activities/air-navigation-services/technical-activities/surveillance/",
+    "coordSource": "https://www.openstreetmap.org/node/1190944033"
+  },
+  {
+    "id": "civ-varna-airport-tar",
+    "name": "Varna airport TAR",
+    "country": "Bulgaria",
+    "lon": 27.8243,
+    "lat": 43.2339,
+    "type": "airport",
+    "source": "https://www.bulatsa.com/en/activities/air-navigation-services/technical-activities/surveillance/",
+    "coordSource": "https://www.openstreetmap.org/relation/12698054"
+  },
+  {
+    "id": "civ-monte-kope-radar",
+    "name": "Monte Kope radar",
+    "country": "Croatia",
+    "lon": 13.8696,
+    "lat": 44.8138,
+    "type": "en-route",
+    "source": "https://crocontrol.hr/en/?p=2061",
+    "coordSource": "https://www.openstreetmap.org/node/12292317054"
+  },
+  {
+    "id": "civ-psunj-radar",
+    "name": "Psunj radar",
+    "country": "Croatia",
+    "lon": 17.3321,
+    "lat": 45.3859,
+    "type": "en-route",
+    "source": "https://crocontrol.hr/en/services/technical-services/",
+    "coordSource": "https://www.openstreetmap.org/node/2400684611"
+  },
+  {
+    "id": "civ-zagreb-pleso-airport-radar",
+    "name": "Zagreb (Pleso) airport radar",
+    "country": "Croatia",
+    "lon": 16.0652,
+    "lat": 45.7406,
+    "type": "airport",
+    "source": "https://crocontrol.hr/en/services/technical-services/",
+    "coordSource": "https://www.openstreetmap.org/way/142163337"
+  },
+  {
+    "id": "civ-brno-turany",
+    "name": "Brno/Tuřany",
+    "country": "Czechia",
+    "lon": 16.6931,
+    "lat": 49.1525,
+    "type": "airport",
+    "source": "https://aim.rlp.cz/eaip/html/eAIP/LK-ENR-1.6-en-GB.html",
+    "coordSource": "https://www.openstreetmap.org/way/828447594"
+  },
+  {
+    "id": "civ-buchtuv-kopec-bukop",
+    "name": "Buchtův kopec (BUKOP)",
+    "country": "Czechia",
+    "lon": 16.1334,
+    "lat": 49.6596,
+    "type": "en-route",
+    "source": "https://aim.rlp.cz/eaip/html/eAIP/LK-ENR-1.6-en-GB.html",
+    "coordSource": "https://www.openstreetmap.org/way/816123667"
+  },
+  {
+    "id": "civ-ostrava-mosnov",
+    "name": "Ostrava/Mošnov",
+    "country": "Czechia",
+    "lon": 18.1108,
+    "lat": 49.6968,
+    "type": "airport",
+    "source": "https://aim.rlp.cz/eaip/html/eAIP/LK-ENR-1.6-en-GB.html",
+    "coordSource": "https://www.openstreetmap.org/way/161204831"
+  },
+  {
+    "id": "civ-praha-ruzyne",
+    "name": "Praha/Ruzyně",
+    "country": "Czechia",
+    "lon": 14.2561,
+    "lat": 50.1026,
+    "type": "airport",
+    "source": "https://aim.rlp.cz/eaip/html/eAIP/LK-ENR-1.6-en-GB.html",
+    "coordSource": "https://www.openstreetmap.org/relation/949871"
+  },
+  {
+    "id": "civ-pisek",
+    "name": "Písek",
+    "country": "Czechia",
+    "lon": 14.035,
+    "lat": 49.7849,
+    "type": "en-route",
+    "source": "https://aim.rlp.cz/eaip/html/eAIP/LK-ENR-1.6-en-GB.html",
+    "coordSource": "https://www.openstreetmap.org/way/55152671"
+  },
+  {
+    "id": "civ-aalborg",
+    "name": "Aalborg",
+    "country": "Denmark",
+    "lon": 9.8558,
+    "lat": 57.091,
+    "type": "airport",
+    "source": "https://aim.naviair.dk/media/files/cxrdaocs4t0/EK_ENR_1_6_en.pdf",
+    "coordSource": "https://aim.naviair.dk/media/files/cxrdaocs4t0/EK_ENR_1_6_en.pdf"
+  },
+  {
+    "id": "civ-aarhus",
+    "name": "Aarhus",
+    "country": "Denmark",
+    "lon": 10.6208,
+    "lat": 56.2989,
+    "type": "airport",
+    "source": "https://aim.naviair.dk/media/files/cxrdaocs4t0/EK_ENR_1_6_en.pdf",
+    "coordSource": "https://aim.naviair.dk/media/files/cxrdaocs4t0/EK_ENR_1_6_en.pdf"
+  },
+  {
+    "id": "civ-billund",
+    "name": "Billund",
+    "country": "Denmark",
+    "lon": 9.1693,
+    "lat": 55.7453,
+    "type": "airport",
+    "source": "https://aim.naviair.dk/media/files/cxrdaocs4t0/EK_ENR_1_6_en.pdf",
+    "coordSource": "https://aim.naviair.dk/media/files/cxrdaocs4t0/EK_ENR_1_6_en.pdf"
+  },
+  {
+    "id": "civ-copenhagen-kastrup-mssr",
+    "name": "Copenhagen Kastrup MSSR",
+    "country": "Denmark",
+    "lon": 12.6061,
+    "lat": 55.5989,
+    "type": "en-route",
+    "source": "https://aim.naviair.dk/media/files/cxrdaocs4t0/EK_ENR_1_6_en.pdf",
+    "coordSource": "https://aim.naviair.dk/media/files/cxrdaocs4t0/EK_ENR_1_6_en.pdf"
+  },
+  {
+    "id": "civ-esbjerg",
+    "name": "Esbjerg",
+    "country": "Denmark",
+    "lon": 8.5544,
+    "lat": 55.5288,
+    "type": "en-route",
+    "source": "https://aim.naviair.dk/media/files/cxrdaocs4t0/EK_ENR_1_6_en.pdf",
+    "coordSource": "https://aim.naviair.dk/media/files/cxrdaocs4t0/EK_ENR_1_6_en.pdf"
+  },
+  {
+    "id": "civ-roskilde",
+    "name": "Roskilde",
+    "country": "Denmark",
+    "lon": 12.1092,
+    "lat": 55.5866,
+    "type": "en-route",
+    "source": "https://aim.naviair.dk/media/files/cxrdaocs4t0/EK_ENR_1_6_en.pdf",
+    "coordSource": "https://aim.naviair.dk/media/files/cxrdaocs4t0/EK_ENR_1_6_en.pdf"
+  },
+  {
+    "id": "civ-martna",
+    "name": "Martna",
+    "country": "Estonia",
+    "lon": 23.8139,
+    "lat": 58.8514,
+    "type": "en-route",
+    "source": "https://ais.lgs.lv/aixm_eaip/2021-09-09-AIRAC/html/eAIP/EV-ENR-1.6-en-GB.html",
+    "coordSource": "https://ais.lgs.lv/aixm_eaip/2021-09-09-AIRAC/html/eAIP/EV-ENR-1.6-en-GB.html"
+  },
+  {
+    "id": "civ-helsinki-vantaa",
+    "name": "Helsinki-Vantaa",
+    "country": "Finland",
+    "lon": 24.9445,
+    "lat": 60.3218,
+    "type": "airport",
+    "source": "https://www.ais.fi/eaip/006-2025_2025_11_27/eAIP/EF-ENR%201.6-en-GB.html",
+    "coordSource": "https://www.openstreetmap.org/way/425291777"
+  },
+  {
+    "id": "civ-oulu",
+    "name": "Oulu",
+    "country": "Finland",
+    "lon": 25.3505,
+    "lat": 64.9314,
+    "type": "airport",
+    "source": "https://www.ais.fi/eaip/006-2025_2025_11_27/eAIP/EF-ENR%201.6-en-GB.html",
+    "coordSource": "https://www.openstreetmap.org/way/110768423"
+  },
+  {
+    "id": "civ-turku",
+    "name": "Turku",
+    "country": "Finland",
+    "lon": 22.2633,
+    "lat": 60.5134,
+    "type": "airport",
+    "source": "https://www.ais.fi/eaip/006-2025_2025_11_27/eAIP/EF-ENR%201.6-en-GB.html",
+    "coordSource": "https://www.openstreetmap.org/relation/18043084"
+  },
+  {
+    "id": "civ-grasse-le-haut-montet-radar",
+    "name": "Grasse Le Haut-Montet radar",
+    "country": "France",
+    "lon": 6.9301,
+    "lat": 43.7158,
+    "type": "en-route",
+    "source": "https://www.boamp.fr/telechargements/FILES/PDF/2024/09/24-103523.pdf",
+    "coordSource": "https://www.openstreetmap.org/node/7879071185"
+  },
+  {
+    "id": "civ-grenoble-four-radar",
+    "name": "Grenoble Four radar",
+    "country": "France",
+    "lon": 5.1938,
+    "lat": 45.5563,
+    "type": "en-route",
+    "source": "https://www.boamp.fr/telechargements/FILES/PDF/2024/09/24-103523.pdf",
+    "coordSource": "https://www.openstreetmap.org/node/4354531285"
+  },
+  {
+    "id": "civ-mont-ventoux-radar",
+    "name": "Mont Ventoux radar",
+    "country": "France",
+    "lon": 5.2784,
+    "lat": 44.174,
+    "type": "en-route",
+    "source": "https://www.boamp.fr/telechargements/FILES/PDF/2024/09/24-103523.pdf",
+    "coordSource": "https://www.openstreetmap.org/node/411436529"
+  },
+  {
+    "id": "civ-auersberg",
+    "name": "Auersberg",
+    "country": "Germany",
+    "lon": 12.6484,
+    "lat": 50.4557,
+    "type": "en-route",
+    "source": "https://www.openstreetmap.org/node/2067980901",
+    "coordSource": "https://www.openstreetmap.org/node/2067980901"
+  },
+  {
+    "id": "civ-berlin-brandenburg",
+    "name": "Berlin Brandenburg",
+    "country": "Germany",
+    "lon": 13.5079,
+    "lat": 52.3828,
+    "type": "airport",
+    "source": "https://www.openstreetmap.org/node/1718032883",
+    "coordSource": "https://www.openstreetmap.org/node/1718032883"
+  },
+  {
+    "id": "civ-brocken",
+    "name": "Brocken",
+    "country": "Germany",
+    "lon": 10.6155,
+    "lat": 51.7999,
+    "type": "en-route",
+    "source": "https://www.openstreetmap.org/way/372756512",
+    "coordSource": "https://www.openstreetmap.org/way/372756512"
+  },
+  {
+    "id": "civ-deister",
+    "name": "Deister",
+    "country": "Germany",
+    "lon": 9.4925,
+    "lat": 52.2529,
+    "type": "en-route",
+    "source": "https://www.openstreetmap.org/node/503440989",
+    "coordSource": "https://www.openstreetmap.org/node/503440989"
+  },
+  {
+    "id": "civ-drescheid",
+    "name": "Drescheid",
+    "country": "Germany",
+    "lon": 7.6305,
+    "lat": 51.2676,
+    "type": "en-route",
+    "source": "https://www.openstreetmap.org/node/386887225",
+    "coordSource": "https://www.openstreetmap.org/node/386887225"
+  },
+  {
+    "id": "civ-dresden-airport",
+    "name": "Dresden airport",
+    "country": "Germany",
+    "lon": 13.7616,
+    "lat": 51.1404,
+    "type": "airport",
+    "source": "https://www.openstreetmap.org/node/262347501",
+    "coordSource": "https://www.openstreetmap.org/node/262347501"
+  },
+  {
+    "id": "civ-frankfurt-airport",
+    "name": "Frankfurt airport",
+    "country": "Germany",
+    "lon": 8.5197,
+    "lat": 50.0267,
+    "type": "airport",
+    "source": "https://www.openstreetmap.org/node/2410609020",
+    "coordSource": "https://www.openstreetmap.org/node/2410609020"
+  },
+  {
+    "id": "civ-gosheim",
+    "name": "Gosheim",
+    "country": "Germany",
+    "lon": 8.7757,
+    "lat": 48.1324,
+    "type": "en-route",
+    "source": "https://www.openstreetmap.org/way/631629151",
+    "coordSource": "https://www.openstreetmap.org/way/631629151"
+  },
+  {
+    "id": "civ-grohaager-forst",
+    "name": "Großhaager Forst",
+    "country": "Germany",
+    "lon": 12.0503,
+    "lat": 48.1359,
+    "type": "en-route",
+    "source": "https://www.openstreetmap.org/node/2067980902",
+    "coordSource": "https://www.openstreetmap.org/node/2067980902"
+  },
+  {
+    "id": "civ-mittersberg",
+    "name": "Mittersberg",
+    "country": "Germany",
+    "lon": 11.5631,
+    "lat": 49.3599,
+    "type": "en-route",
+    "source": "https://www.openstreetmap.org/way/195611169",
+    "coordSource": "https://www.openstreetmap.org/way/195611169"
+  },
+  {
+    "id": "civ-munich-airport",
+    "name": "Munich airport",
+    "country": "Germany",
+    "lon": 11.7595,
+    "lat": 48.3555,
+    "type": "airport",
+    "source": "https://www.openstreetmap.org/way/1564124973",
+    "coordSource": "https://www.openstreetmap.org/way/1564124973"
+  },
+  {
+    "id": "civ-neunkircher-hohe",
+    "name": "Neunkircher Höhe",
+    "country": "Germany",
+    "lon": 8.7748,
+    "lat": 49.7257,
+    "type": "en-route",
+    "source": "https://www.openstreetmap.org/way/386350155",
+    "coordSource": "https://www.openstreetmap.org/way/386350155"
+  },
+  {
+    "id": "civ-nordholz",
+    "name": "Nordholz",
+    "country": "Germany",
+    "lon": 8.6579,
+    "lat": 53.7564,
+    "type": "en-route",
+    "source": "https://www.openstreetmap.org/node/4452500041",
+    "coordSource": "https://www.openstreetmap.org/node/4452500041"
+  },
+  {
+    "id": "civ-pfalzerwald",
+    "name": "Pfälzerwald",
+    "country": "Germany",
+    "lon": 7.8627,
+    "lat": 49.3171,
+    "type": "en-route",
+    "source": "https://www.openstreetmap.org/way/176035751",
+    "coordSource": "https://www.openstreetmap.org/way/176035751"
+  },
+  {
+    "id": "civ-rotberg",
+    "name": "Rotberg",
+    "country": "Germany",
+    "lon": 13.5374,
+    "lat": 52.3508,
+    "type": "airport",
+    "source": "https://www.openstreetmap.org/node/307477660",
+    "coordSource": "https://www.openstreetmap.org/node/307477660"
+  },
+  {
+    "id": "civ-schmooksberg",
+    "name": "Schmooksberg",
+    "country": "Germany",
+    "lon": 12.383,
+    "lat": 53.8382,
+    "type": "en-route",
+    "source": "https://www.openstreetmap.org/node/11778638947",
+    "coordSource": "https://www.openstreetmap.org/node/11778638947"
+  },
+  {
+    "id": "civ-stuttgart-airport",
+    "name": "Stuttgart airport",
+    "country": "Germany",
+    "lon": 9.1731,
+    "lat": 48.6621,
+    "type": "airport",
+    "source": "https://www.openstreetmap.org/way/370598753",
+    "coordSource": "https://www.openstreetmap.org/way/370598753"
+  },
+  {
+    "id": "civ-budapest-east-radar",
+    "name": "Budapest East Radar",
+    "country": "Hungary",
+    "lon": 21.0442,
+    "lat": 47.3564,
+    "type": "en-route",
+    "source": "https://ais.hungarocontrol.hu/aip/2024-11-28/2024-11-28-AIRAC/html/eAIP/LH-ENR-1.6-en-HU.html",
+    "coordSource": "https://ais.hungarocontrol.hu/aip/2024-11-28/2024-11-28-AIRAC/html/eAIP/LH-ENR-1.6-en-HU.html"
+  },
+  {
+    "id": "civ-budapest-tar-1",
+    "name": "Budapest TAR 1",
+    "country": "Hungary",
+    "lon": 19.263,
+    "lat": 47.4474,
+    "type": "airport",
+    "source": "https://ais.hungarocontrol.hu/aip/2024-11-28/2024-11-28-AIRAC/html/eAIP/LH-ENR-1.6-en-HU.html",
+    "coordSource": "https://ais.hungarocontrol.hu/aip/2024-11-28/2024-11-28-AIRAC/html/eAIP/LH-ENR-1.6-en-HU.html"
+  },
+  {
+    "id": "civ-budapest-tar-2",
+    "name": "Budapest TAR 2",
+    "country": "Hungary",
+    "lon": 19.3034,
+    "lat": 47.4215,
+    "type": "airport",
+    "source": "https://ais.hungarocontrol.hu/aip/2024-11-28/2024-11-28-AIRAC/html/eAIP/LH-ENR-1.6-en-HU.html",
+    "coordSource": "https://ais.hungarocontrol.hu/aip/2024-11-28/2024-11-28-AIRAC/html/eAIP/LH-ENR-1.6-en-HU.html"
+  },
+  {
+    "id": "civ-budapest-west-radar-koris-hegy",
+    "name": "Budapest West Radar (Kőris-hegy)",
+    "country": "Hungary",
+    "lon": 17.7536,
+    "lat": 47.2942,
+    "type": "en-route",
+    "source": "https://ais.hungarocontrol.hu/aip/2024-11-28/2024-11-28-AIRAC/html/eAIP/LH-ENR-1.6-en-HU.html",
+    "coordSource": "https://ais.hungarocontrol.hu/aip/2024-11-28/2024-11-28-AIRAC/html/eAIP/LH-ENR-1.6-en-HU.html"
+  },
+  {
+    "id": "civ-akureyri",
+    "name": "Akureyri",
+    "country": "Iceland",
+    "lon": -18.0833,
+    "lat": 65.65,
+    "type": "airport",
+    "source": "https://eaip.isavia.is/A_11-2026_2026_11_26/eAIP/BI-ENR%201.6-en-GB.html",
+    "coordSource": "https://eaip.isavia.is/A_11-2026_2026_11_26/eAIP/BI-ENR%201.6-en-GB.html"
+  },
+  {
+    "id": "civ-keflavik",
+    "name": "Keflavik",
+    "country": "Iceland",
+    "lon": -22.5869,
+    "lat": 63.9886,
+    "type": "airport",
+    "source": "https://eaip.isavia.is/A_11-2026_2026_11_26/eAIP/BI-ENR%201.6-en-GB.html",
+    "coordSource": "https://eaip.isavia.is/A_11-2026_2026_11_26/eAIP/BI-ENR%201.6-en-GB.html"
+  },
+  {
+    "id": "civ-dublin",
+    "name": "Dublin",
+    "country": "Ireland",
+    "lon": -6.251,
+    "lat": 53.5556,
+    "type": "airport",
+    "source": "https://www.openstreetmap.org/node/12717782980",
+    "coordSource": "https://www.openstreetmap.org/node/12717782980"
+  },
+  {
+    "id": "civ-malin-head",
+    "name": "Malin Head",
+    "country": "Ireland",
+    "lon": -7.2743,
+    "lat": 55.3552,
+    "type": "en-route",
+    "source": "https://www.openstreetmap.org/node/4803616922",
+    "coordSource": "https://www.openstreetmap.org/node/4803616922"
+  },
+  {
+    "id": "civ-mayo",
+    "name": "Mayo",
+    "country": "Ireland",
+    "lon": -9.8269,
+    "lat": 54.2727,
+    "type": "en-route",
+    "source": "https://www.openstreetmap.org/way/185276741",
+    "coordSource": "https://www.openstreetmap.org/way/185276741"
+  },
+  {
+    "id": "civ-mizen-head",
+    "name": "Mizen Head",
+    "country": "Ireland",
+    "lon": -9.5417,
+    "lat": 51.5574,
+    "type": "en-route",
+    "source": "https://www.openstreetmap.org/node/7465071411",
+    "coordSource": "https://www.openstreetmap.org/node/7465071411"
+  },
+  {
+    "id": "civ-woodcock-hill",
+    "name": "Woodcock Hill",
+    "country": "Ireland",
+    "lon": -8.7075,
+    "lat": 52.7205,
+    "type": "en-route",
+    "source": "https://www.openstreetmap.org/node/3796363220",
+    "coordSource": "https://www.openstreetmap.org/node/3796363220"
+  },
+  {
+    "id": "civ-campania-coast",
+    "name": "Campania coast",
+    "country": "Italy",
+    "lon": 15.0678,
+    "lat": 40.2365,
+    "type": "en-route",
+    "source": "https://www.openstreetmap.org/way/1197068544",
+    "coordSource": "https://www.openstreetmap.org/way/1197068544"
+  },
+  {
+    "id": "civ-monte-lesima-radar",
+    "name": "Monte Lesima radar",
+    "country": "Italy",
+    "lon": 9.2594,
+    "lat": 44.6799,
+    "type": "en-route",
+    "source": "https://cdn-web.enav.it/content/2021-05/calendario%2B2011.pdf",
+    "coordSource": "https://www.openstreetmap.org/way/184677710"
+  },
+  {
+    "id": "civ-palermo-airport-app-radar",
+    "name": "Palermo airport APP radar",
+    "country": "Italy",
+    "lon": 13.1008,
+    "lat": 38.177,
+    "type": "airport",
+    "source": "https://va.mite.gov.it/File/Documento/930863",
+    "coordSource": "https://www.openstreetmap.org/way/39537616"
+  },
+  {
+    "id": "civ-turin-approach",
+    "name": "Turin approach",
+    "country": "Italy",
+    "lon": 7.6577,
+    "lat": 45.1956,
+    "type": "airport",
+    "source": "https://www.openstreetmap.org/node/6792799148",
+    "coordSource": "https://www.openstreetmap.org/node/6792799148"
+  },
+  {
+    "id": "civ-ustica-radar",
+    "name": "Ustica radar",
+    "country": "Italy",
+    "lon": 13.177,
+    "lat": 38.7078,
+    "type": "en-route",
+    "source": "https://web.archive.org/web/2025id_/https://maltats.com/technical-service/surveillance/",
+    "coordSource": "https://www.openstreetmap.org/way/707213141"
+  },
+  {
+    "id": "civ-cirava",
+    "name": "Cīrava",
+    "country": "Latvia",
+    "lon": 21.3663,
+    "lat": 56.7367,
+    "type": "en-route",
+    "source": "https://ais.lgs.lv/aixm_eaip/2021-09-09-AIRAC/html/eAIP/EV-ENR-1.6-en-GB.html",
+    "coordSource": "https://ais.lgs.lv/aixm_eaip/2021-09-09-AIRAC/html/eAIP/EV-ENR-1.6-en-GB.html"
+  },
+  {
+    "id": "civ-riga",
+    "name": "Riga",
+    "country": "Latvia",
+    "lon": 23.9515,
+    "lat": 56.9297,
+    "type": "airport",
+    "source": "https://ais.lgs.lv/aixm_eaip/2021-09-09-AIRAC/html/eAIP/EV-ENR-1.6-en-GB.html",
+    "coordSource": "https://ais.lgs.lv/aixm_eaip/2021-09-09-AIRAC/html/eAIP/EV-ENR-1.6-en-GB.html"
+  },
+  {
+    "id": "civ-ergli",
+    "name": "Ērgļi",
+    "country": "Latvia",
+    "lon": 25.7509,
+    "lat": 56.9512,
+    "type": "en-route",
+    "source": "https://ais.lgs.lv/aixm_eaip/2021-09-09-AIRAC/html/eAIP/EV-ENR-1.6-en-GB.html",
+    "coordSource": "https://ais.lgs.lv/aixm_eaip/2021-09-09-AIRAC/html/eAIP/EV-ENR-1.6-en-GB.html"
+  },
+  {
+    "id": "civ-palanga",
+    "name": "Palanga",
+    "country": "Lithuania",
+    "lon": 21.1101,
+    "lat": 55.9845,
+    "type": "en-route",
+    "source": "https://ais.lgs.lv/aixm_eaip/2021-09-09-AIRAC/html/eAIP/EV-ENR-1.6-en-GB.html",
+    "coordSource": "https://ais.lgs.lv/aixm_eaip/2021-09-09-AIRAC/html/eAIP/EV-ENR-1.6-en-GB.html"
+  },
+  {
+    "id": "civ-vilnius",
+    "name": "Vilnius",
+    "country": "Lithuania",
+    "lon": 25.2969,
+    "lat": 54.6395,
+    "type": "airport",
+    "source": "https://ais.lgs.lv/aixm_eaip/2021-09-09-AIRAC/html/eAIP/EV-ENR-1.6-en-GB.html",
+    "coordSource": "https://ais.lgs.lv/aixm_eaip/2021-09-09-AIRAC/html/eAIP/EV-ENR-1.6-en-GB.html"
+  },
+  {
+    "id": "civ-dingli-radar",
+    "name": "Dingli radar",
+    "country": "Malta",
+    "lon": 14.3816,
+    "lat": 35.8523,
+    "type": "en-route",
+    "source": "https://web.archive.org/web/2025id_/https://maltats.com/technical-service/surveillance/",
+    "coordSource": "https://www.openstreetmap.org/way/33556226"
+  },
+  {
+    "id": "civ-luqa-terminal-approach-radar-malta-airport",
+    "name": "Luqa terminal approach radar (Malta airport)",
+    "country": "Malta",
+    "lon": 14.4831,
+    "lat": 35.8474,
+    "type": "airport",
+    "source": "https://web.archive.org/web/2025id_/https://maltats.com/technical-service/surveillance/",
+    "coordSource": "https://www.openstreetmap.org/relation/12802208"
+  },
+  {
+    "id": "civ-groningen-eelde-tar",
+    "name": "Groningen Eelde TAR",
+    "country": "Netherlands",
+    "lon": 6.5754,
+    "lat": 53.1208,
+    "type": "airport",
+    "source": "https://www.rvo.nl/sites/default/files/2020/07/Infoblad%20windturbines%20en%20radar.pdf",
+    "coordSource": "https://www.openstreetmap.org/way/6344408"
+  },
+  {
+    "id": "civ-schiphol-tar-tar-west-and-tar-1",
+    "name": "Schiphol TAR (TAR West and TAR 1)",
+    "country": "Netherlands",
+    "lon": 4.7578,
+    "lat": 52.3268,
+    "type": "airport",
+    "source": "https://www.rvo.nl/sites/default/files/2020/07/Infoblad%20windturbines%20en%20radar.pdf",
+    "coordSource": "https://www.openstreetmap.org/relation/12470437"
+  },
+  {
+    "id": "civ-evje-bertesknapen",
+    "name": "Evje (Bertesknapen)",
+    "country": "Norway",
+    "lon": 7.9126,
+    "lat": 58.6311,
+    "type": "en-route",
+    "source": "https://aim.naviair.dk/media/files/cxrdaocs4t0/EK_ENR_1_6_en.pdf",
+    "coordSource": "https://aim.naviair.dk/media/files/cxrdaocs4t0/EK_ENR_1_6_en.pdf"
+  },
+  {
+    "id": "civ-haukasen",
+    "name": "Haukåsen",
+    "country": "Norway",
+    "lon": 10.8972,
+    "lat": 59.904,
+    "type": "en-route",
+    "source": "https://www.tu.no/artikler/radarpar-sikrer-flytrafikken/238409",
+    "coordSource": "https://www.openstreetmap.org/way/96884961"
+  },
+  {
+    "id": "civ-kihlasen",
+    "name": "Kihlåsen",
+    "country": "Norway",
+    "lon": 10.2807,
+    "lat": 59.2052,
+    "type": "en-route",
+    "source": "https://www.tu.no/artikler/radarpar-sikrer-flytrafikken/238409",
+    "coordSource": "https://www.openstreetmap.org/way/479894659"
+  },
+  {
+    "id": "civ-lezno-gdansk",
+    "name": "Leźno (Gdańsk)",
+    "country": "Poland",
+    "lon": 18.4729,
+    "lat": 54.3762,
+    "type": "airport",
+    "source": "https://dlapilota.pl/wiadomosci/polska/polska-agencja-zeglugi-powietrznej-uruchomila-nowy-radar-w-rejonie-portu",
+    "coordSource": "https://www.openstreetmap.org/way/53291380"
+  },
+  {
+    "id": "civ-myszkowice-katowice",
+    "name": "Myszkowice (Katowice)",
+    "country": "Poland",
+    "lon": 19.0532,
+    "lat": 50.436,
+    "type": "airport",
+    "source": "https://dlapilota.pl/wiadomosci/polska/pazp-podnosi-poziom-bezpieczenstwa-operacyjnego-poprzez-inwestycje-w",
+    "coordSource": "https://www.openstreetmap.org/way/1268201930"
+  },
+  {
+    "id": "civ-msciwuje",
+    "name": "Mściwuje",
+    "country": "Poland",
+    "lon": 21.9759,
+    "lat": 53.2981,
+    "type": "en-route",
+    "source": "https://dlapilota.pl/wiadomosci/polska/nowe-radary-polskiej-agencji-zeglugi-powietrznej",
+    "coordSource": "https://www.openstreetmap.org/node/12139681662"
+  },
+  {
+    "id": "civ-skotniki",
+    "name": "Skotniki",
+    "country": "Poland",
+    "lon": 16.6542,
+    "lat": 53.7482,
+    "type": "en-route",
+    "source": "https://dlapilota.pl/wiadomosci/polska/nowe-radary-polskiej-agencji-zeglugi-powietrznej",
+    "coordSource": "https://www.openstreetmap.org/way/768572361"
+  },
+  {
+    "id": "civ-stobierna",
+    "name": "Stobierna",
+    "country": "Poland",
+    "lon": 22.0896,
+    "lat": 50.1487,
+    "type": "en-route",
+    "source": "https://dlapilota.pl/wiadomosci/polska/nowe-radary-polskiej-agencji-zeglugi-powietrznej",
+    "coordSource": "https://www.openstreetmap.org/node/7099651534"
+  },
+  {
+    "id": "civ-warsaw-okecie",
+    "name": "Warsaw Okęcie",
+    "country": "Poland",
+    "lon": 20.9636,
+    "lat": 52.1631,
+    "type": "airport",
+    "source": "https://dlapilota.pl/wiadomosci/polska/nowy-radar-na-okeciu-juz-dziala",
+    "coordSource": "https://www.openstreetmap.org/way/237594029"
+  },
+  {
+    "id": "civ-zabierzow-krakow",
+    "name": "Zabierzów (Kraków)",
+    "country": "Poland",
+    "lon": 19.7795,
+    "lat": 50.1091,
+    "type": "airport",
+    "source": "https://dlapilota.pl/wiadomosci/polska/nowy-radar-na-okeciu-juz-dziala",
+    "coordSource": "https://www.openstreetmap.org/node/4607493811"
+  },
+  {
+    "id": "civ-porto-radar-station",
+    "name": "Porto radar station",
+    "country": "Portugal",
+    "lon": -8.6782,
+    "lat": 41.2488,
+    "type": "airport",
+    "source": "https://ted.europa.eu/en/notice/306833-2016/pdf",
+    "coordSource": "https://www.openstreetmap.org/way/13802869"
+  },
+  {
+    "id": "civ-bucharest-otopeni-mssr",
+    "name": "Bucharest Otopeni MSSR",
+    "country": "Romania",
+    "lon": 26.1024,
+    "lat": 44.5684,
+    "type": "en-route",
+    "source": "https://www.pr.com/press-release/452924",
+    "coordSource": "https://www.openstreetmap.org/way/84575372"
+  },
+  {
+    "id": "civ-constanta-mihail-kogalniceanu-mssr",
+    "name": "Constanța (Mihail Kogălniceanu) MSSR",
+    "country": "Romania",
+    "lon": 28.4832,
+    "lat": 44.3608,
+    "type": "en-route",
+    "source": "https://www.pr.com/press-release/452924",
+    "coordSource": "https://www.openstreetmap.org/way/84575399"
+  },
+  {
+    "id": "civ-koviona-radar-station",
+    "name": "Koviona radar station",
+    "country": "Serbia",
+    "lon": 20.5675,
+    "lat": 44.597,
+    "type": "en-route",
+    "source": "https://smatsa.rs/en/ans/cns/",
+    "coordSource": "https://www.openstreetmap.org/way/1423827717"
+  },
+  {
+    "id": "civ-kosevac-radar-station",
+    "name": "Koševac radar station",
+    "country": "Serbia",
+    "lon": 20.1858,
+    "lat": 45.1633,
+    "type": "en-route",
+    "source": "https://smatsa.rs/en/ans/cns/",
+    "coordSource": "https://www.openstreetmap.org/way/865282168"
+  },
+  {
+    "id": "civ-velky-javornik",
+    "name": "Veľký Javorník",
+    "country": "Slovakia",
+    "lon": 17.1636,
+    "lat": 48.2608,
+    "type": "en-route",
+    "source": "https://teleoff.gov.sk/files/urad/odbory-oddelenia/odbor-spravy-frekvencneho-spektra/zoznam-rozhodnuti-oblasti-spravy-frekvencneho-spektra/pohybliva-sluzba/pozemna_pohybliva_sluzba/1710501174.pdf",
+    "coordSource": "https://teleoff.gov.sk/files/urad/odbory-oddelenia/odbor-spravy-frekvencneho-spektra/zoznam-rozhodnuti-oblasti-spravy-frekvencneho-spektra/pohybliva-sluzba/pozemna_pohybliva_sluzba/1710501174.pdf"
+  },
+  {
+    "id": "civ-barcelona-el-prat-airport-radar",
+    "name": "Barcelona-El Prat airport radar",
+    "country": "Spain",
+    "lon": 2.0827,
+    "lat": 41.2969,
+    "type": "airport",
+    "source": "https://web.archive.org/web/2025id_/https://www.enaire.es/es_ES/2020_03_11/ndp_radar_barcelona_elprat",
+    "coordSource": "https://www.openstreetmap.org/way/314726876"
+  },
+  {
+    "id": "civ-begas-begues-radar",
+    "name": "Begas (Begues) radar",
+    "country": "Spain",
+    "lon": 1.91,
+    "lat": 41.2919,
+    "type": "airport",
+    "source": "https://web.archive.org/web/2025id_/https://www.enaire.es/es_ES/2020_03_11/ndp_radar_barcelona_elprat",
+    "coordSource": "https://www.openstreetmap.org/node/5390173221"
+  },
+  {
+    "id": "civ-central-spain",
+    "name": "Central Spain",
+    "country": "Spain",
+    "lon": -2.4556,
+    "lat": 41.0448,
+    "type": "en-route",
+    "source": "https://www.openstreetmap.org/way/680908722",
+    "coordSource": "https://www.openstreetmap.org/way/680908722"
+  },
+  {
+    "id": "civ-madrid-barajas-airport-radar",
+    "name": "Madrid-Barajas airport radar",
+    "country": "Spain",
+    "lon": -3.5619,
+    "lat": 40.495,
+    "type": "airport",
+    "source": "https://www.enaire.es/2026_03_19/ndp_enaire_renueva_radar_barajas_2026",
+    "coordSource": "https://www.openstreetmap.org/way/167025457"
+  },
+  {
+    "id": "civ-paracuellos-del-jarama-radar",
+    "name": "Paracuellos del Jarama radar",
+    "country": "Spain",
+    "lon": -3.5217,
+    "lat": 40.4919,
+    "type": "airport",
+    "source": "https://www.enaire.es/2026_03_19/ndp_enaire_renueva_radar_barajas_2026",
+    "coordSource": "https://www.openstreetmap.org/way/669968999"
+  },
+  {
+    "id": "civ-randa-radar-mallorca",
+    "name": "Randa radar (Mallorca)",
+    "country": "Spain",
+    "lon": 2.9285,
+    "lat": 39.527,
+    "type": "en-route",
+    "source": "https://web.archive.org/web/2025id_/https://www.enaire.es/es_ES/2019_12_20/ndp_radar_randa_mallorca",
+    "coordSource": "https://www.openstreetmap.org/node/702600945"
+  },
+  {
+    "id": "civ-taborno-radar-tenerife",
+    "name": "Taborno radar (Tenerife)",
+    "country": "Spain",
+    "lon": -16.2695,
+    "lat": 28.5362,
+    "type": "en-route",
+    "source": "https://web.archive.org/web/2025id_/https://www.enaire.es/en_GB/2023_07_21/np_nuevo_radar_tenerife_gb",
+    "coordSource": "https://www.openstreetmap.org/node/7174930807"
+  },
+  {
+    "id": "civ-valdespina-radar-palencia",
+    "name": "Valdespina radar (Palencia)",
+    "country": "Spain",
+    "lon": -4.4257,
+    "lat": 42.148,
+    "type": "en-route",
+    "source": "https://web.archive.org/web/2025id_/https://www.enaire.es/es_ES/2019_07_17/ndp_radar_palencia",
+    "coordSource": "https://www.openstreetmap.org/node/3279490663"
+  },
+  {
+    "id": "civ-geneve-cointrin",
+    "name": "Genève Cointrin",
+    "country": "Switzerland",
+    "lon": 6.1086,
+    "lat": 46.2377,
+    "type": "airport",
+    "source": "https://www.sust.admin.ch/dam/de/sd-web/rvIQj8sI9CLI/Schlussbericht%20%C3%BCber%20die%20Radarsysteme%20von%20Skyguide.pdf",
+    "coordSource": "https://www.openstreetmap.org/relation/21154378"
+  },
+  {
+    "id": "civ-la-dole",
+    "name": "La Dôle",
+    "country": "Switzerland",
+    "lon": 6.1,
+    "lat": 46.4257,
+    "type": "en-route",
+    "source": "https://www.sust.admin.ch/dam/de/sd-web/rvIQj8sI9CLI/Schlussbericht%20%C3%BCber%20die%20Radarsysteme%20von%20Skyguide.pdf",
+    "coordSource": "https://www.openstreetmap.org/way/166012140"
+  },
+  {
+    "id": "civ-lagern",
+    "name": "Lägern",
+    "country": "Switzerland",
+    "lon": 8.4028,
+    "lat": 47.4817,
+    "type": "en-route",
+    "source": "https://www.sust.admin.ch/dam/de/sd-web/rvIQj8sI9CLI/Schlussbericht%20%C3%BCber%20die%20Radarsysteme%20von%20Skyguide.pdf",
+    "coordSource": "https://www.openstreetmap.org/way/130727965"
+  },
+  {
+    "id": "civ-zurich-kloten-holberg",
+    "name": "Zürich Kloten-Holberg",
+    "country": "Switzerland",
+    "lon": 8.5771,
+    "lat": 47.4484,
+    "type": "airport",
+    "source": "https://www.sust.admin.ch/dam/de/sd-web/rvIQj8sI9CLI/Schlussbericht%20%C3%BCber%20die%20Radarsysteme%20von%20Skyguide.pdf",
+    "coordSource": "https://www.openstreetmap.org/way/44806483"
+  },
+  {
+    "id": "civ-gaziantep-oguzeli-airport-radar-mgr",
+    "name": "Gaziantep Oguzeli airport radar (MGR)",
+    "country": "Turkey",
+    "lon": 37.4777,
+    "lat": 36.9485,
+    "type": "airport",
+    "source": "https://dhmi.gov.tr/Sayfalar/Haber/transportation-and-infrastructure-minister-uraloglu-turkiyes-first-domestic-and-national-civil-surveillance-radar-is-ready-to-serve-at-gaziantep-airport.aspx",
+    "coordSource": "https://www.openstreetmap.org/way/91762440"
+  },
+  {
+    "id": "civ-allanshill-radar-station",
+    "name": "Allanshill radar station",
+    "country": "United Kingdom",
+    "lon": -2.1653,
+    "lat": 57.6431,
+    "type": "en-route",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-belfast-city-airport",
+    "name": "Belfast City Airport",
+    "country": "United Kingdom",
+    "lon": -5.8819,
+    "lat": 54.6156,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-belfast-international",
+    "name": "Belfast International",
+    "country": "United Kingdom",
+    "lon": -6.2061,
+    "lat": 54.6558,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-birmingham-international-airport",
+    "name": "Birmingham International Airport",
+    "country": "United Kingdom",
+    "lon": -1.7564,
+    "lat": 52.4547,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-bournemouth-international-airport",
+    "name": "Bournemouth International Airport",
+    "country": "United Kingdom",
+    "lon": -1.8431,
+    "lat": 50.7831,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-bovingdon",
+    "name": "Bovingdon",
+    "country": "United Kingdom",
+    "lon": -0.5413,
+    "lat": 51.709,
+    "type": "en-route",
+    "source": "https://www.openstreetmap.org/node/1733261806",
+    "coordSource": "https://www.openstreetmap.org/node/1733261806"
+  },
+  {
+    "id": "civ-bristol-airport",
+    "name": "Bristol Airport",
+    "country": "United Kingdom",
+    "lon": -2.7175,
+    "lat": 51.3797,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-cambridge-airport",
+    "name": "Cambridge Airport",
+    "country": "United Kingdom",
+    "lon": 0.1775,
+    "lat": 52.2008,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-cardiff-international-airport",
+    "name": "Cardiff International Airport",
+    "country": "United Kingdom",
+    "lon": -3.3525,
+    "lat": 51.3942,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-cromer-radar-station",
+    "name": "Cromer radar station",
+    "country": "United Kingdom",
+    "lon": 1.3497,
+    "lat": 52.9106,
+    "type": "en-route",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-durham-tees-valley-airport",
+    "name": "Durham Tees Valley Airport",
+    "country": "United Kingdom",
+    "lon": -1.4117,
+    "lat": 54.5117,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-east-midlands-international-airport",
+    "name": "East Midlands International Airport",
+    "country": "United Kingdom",
+    "lon": -1.3311,
+    "lat": 52.8333,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-edinburgh-airport",
+    "name": "Edinburgh Airport",
+    "country": "United Kingdom",
+    "lon": -3.3792,
+    "lat": 55.9514,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-exeter-devon-airport",
+    "name": "Exeter & Devon Airport",
+    "country": "United Kingdom",
+    "lon": -3.4172,
+    "lat": 50.7303,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-farnborough-aerodrome",
+    "name": "Farnborough Aerodrome",
+    "country": "United Kingdom",
+    "lon": -0.7739,
+    "lat": 51.2811,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-glasgow-airport",
+    "name": "Glasgow Airport",
+    "country": "United Kingdom",
+    "lon": -4.4356,
+    "lat": 55.8747,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-glasgow-prestwick-inter-airport",
+    "name": "Glasgow Prestwick Inter Airport",
+    "country": "United Kingdom",
+    "lon": -4.5833,
+    "lat": 55.5011,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-hawarden-airport",
+    "name": "Hawarden Airport",
+    "country": "United Kingdom",
+    "lon": -2.9858,
+    "lat": 53.1764,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-humberside-airport",
+    "name": "Humberside Airport",
+    "country": "United Kingdom",
+    "lon": -0.3414,
+    "lat": 53.5803,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-inverness-airport",
+    "name": "Inverness Airport",
+    "country": "United Kingdom",
+    "lon": -4.0472,
+    "lat": 57.5467,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-kincardine-radar-station",
+    "name": "Kincardine radar station",
+    "country": "United Kingdom",
+    "lon": -3.7292,
+    "lat": 56.0722,
+    "type": "en-route",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-leeds-bradford-international-airport",
+    "name": "Leeds Bradford International Airport",
+    "country": "United Kingdom",
+    "lon": -1.6528,
+    "lat": 53.8644,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-liverpool-airport",
+    "name": "Liverpool Airport",
+    "country": "United Kingdom",
+    "lon": -2.8589,
+    "lat": 53.3311,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-london-gatwick-airport",
+    "name": "London Gatwick Airport",
+    "country": "United Kingdom",
+    "lon": -0.1772,
+    "lat": 51.1461,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-london-heathrow-airport",
+    "name": "London Heathrow Airport",
+    "country": "United Kingdom",
+    "lon": -0.4394,
+    "lat": 51.4606,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-london-southend-airport",
+    "name": "London Southend Airport",
+    "country": "United Kingdom",
+    "lon": 0.7006,
+    "lat": 51.5689,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-london-stansted-airport",
+    "name": "London Stansted Airport",
+    "country": "United Kingdom",
+    "lon": 0.2303,
+    "lat": 51.8869,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-manchester-airport",
+    "name": "Manchester Airport",
+    "country": "United Kingdom",
+    "lon": -2.2828,
+    "lat": 53.3406,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-newcastle-international-airport",
+    "name": "Newcastle International Airport",
+    "country": "United Kingdom",
+    "lon": -1.6908,
+    "lat": 55.0408,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-newquay-cornwall-airport",
+    "name": "Newquay Cornwall Airport",
+    "country": "United Kingdom",
+    "lon": -5.0097,
+    "lat": 50.4425,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-norwich-airport",
+    "name": "Norwich Airport",
+    "country": "United Kingdom",
+    "lon": 1.2811,
+    "lat": 52.6717,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-oxford-airport",
+    "name": "Oxford Airport",
+    "country": "United Kingdom",
+    "lon": -1.3275,
+    "lat": 51.8375,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-southampton-international-airport",
+    "name": "Southampton International Airport",
+    "country": "United Kingdom",
+    "lon": -1.3528,
+    "lat": 50.95,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-st-annes-radar-station",
+    "name": "St Annes radar station",
+    "country": "United Kingdom",
+    "lon": -2.9908,
+    "lat": 53.7683,
+    "type": "en-route",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  },
+  {
+    "id": "civ-sumburgh-airport",
+    "name": "Sumburgh Airport",
+    "country": "United Kingdom",
+    "lon": -1.2731,
+    "lat": 59.8678,
+    "type": "airport",
+    "source": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf",
+    "coordSource": "https://www.ofcom.org.uk/__data/assets/pdf_file/0020/44921/protected_radar-May-2023.pdf"
+  }
+]

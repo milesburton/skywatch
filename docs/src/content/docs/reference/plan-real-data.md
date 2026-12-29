@@ -49,7 +49,7 @@ military or unidentified, and include air defence radars, so they are never impo
 3. **Scenario 08, "Who is seen?"** Teaches that coverage depends on height, using the sample,
    with a test.
 4. **ADS-B sample.** The same treatment for one hour of adsb.lol over Europe, with its ODbL notice.
-5. **Civil radars.** A curated list: name, position, type (en-route or airport) and a source link
+5. **Civil radars** (built, done before steps 3 and 4). A curated list: name, position, type (en-route or airport) and a source link
    per site. Starts from the 47, adds sites published by national air navigation providers.
    Notional sites remain, labelled, where none is found. `CLAUDE.md` and the sources page change here.
 

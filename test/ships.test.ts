@@ -108,8 +108,11 @@ describe('broadcasts', () => {
 });
 
 describe('Europe-wide sensors', () => {
-  it('are all notional, labelled so, inside the map and uniquely named', () => {
-    const continental = [...EUROPE_RADARS, ...ADSB_RECEIVERS, ...AIS_STATIONS];
+  it('are notional apart from civil radars, labelled so, inside the map and uniquely named', () => {
+    // Civil radars are real and checked in civil.test.ts.
+    const continental = [...EUROPE_RADARS, ...ADSB_RECEIVERS, ...AIS_STATIONS].filter(
+      (s) => !s.id.startsWith('civ-'),
+    );
     expect(continental.length).toBeGreaterThan(250);
     for (const s of continental) {
       expect(s.name).toMatch(/\(notional\)$/);

@@ -112,3 +112,22 @@ The data is not to be used to identify people. To rebuild it:
 ```sh
 unzip -p aisdk-2026-12-15.zip | node tools/ais-sample.ts "15 December 2026" 10 public/samples/ais.json
 ```
+
+## Civil air traffic radars
+
+`src/data/civil-radars.json` lists civil air traffic control radar sites used by scenarios 06 and 07.
+Each entry links the page that names the site (`source`) and the one its position came from
+(`coordSource`). It is not complete.
+
+- Sources are air navigation service providers, regulators, aeronautical publications, public tender
+  documents, the UK's Ofcom radar list and towers tagged with a civil operator in OpenStreetMap.
+- Positions taken from [OpenStreetMap](https://www.openstreetmap.org/copyright) are
+  &copy; OpenStreetMap contributors, and that file is made available under the ODbL.
+- En-route radars are drawn to 400 km and airport radars to 110 km. These are round figures, and
+  where a source did not say which type a site is, the choice is a judgement.
+- Every antenna is taken to be 50 m above sea level, so mountain sites see less far at low level
+  than they really would.
+- They watch aircraft only. Ships are still seen by the invented coastal and naval radars.
+- A notional air radar within 200 km of a real en-route one is left out.
+- Nothing is listed for Russia, Ukraine or Belarus. Nothing could be verified for Sweden, Greece,
+  Slovenia, the Faroe Islands or northern and central France, so notional sites stand in there.

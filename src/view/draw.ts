@@ -170,6 +170,14 @@ const ringKm = (sensor: Sensor, at: Position, coverageAltM: number): number =>
     sensor.spec.domains.includes('air') || sensor.spec.domains.includes('ads-b') ? coverageAltM : SHIP_MAST_M,
   );
 
+/** More sensors than this count as a crowded map. */
+const CROWDED = 60;
+/** Below this projection scale the whole continent is in view. */
+const FAR_SCALE = 1400;
+
+/** Crowded and zoomed out: cover is shading only and sites are dots, so the tracks stay readable. */
+const overview = (s: Scene): boolean => s.frame.sensors.length > CROWDED && s.projection.scale() < FAR_SCALE;
+
 /** ADS-B and AIS cover: one soft fill per layer with faint edges, under the radar. */
 const broadcastLayer = (ctx: Ctx, s: Scene, kind: 'ads-b' | 'ais', fill: string, edge: string): void => {
   const path = geoPath(s.projection, ctx);
@@ -185,7 +193,7 @@ const broadcastLayer = (ctx: Ctx, s: Scene, kind: 'ads-b' | 'ais', fill: string,
   ctx.fill('nonzero');
   ctx.strokeStyle = edge;
   ctx.lineWidth = 0.75;
-  ctx.stroke();
+  if (!overview(s)) ctx.stroke();
 };
 
 const coverageLayer = (ctx: Ctx, s: Scene): void => {
@@ -210,15 +218,17 @@ const coverageLayer = (ctx: Ctx, s: Scene): void => {
   for (const r of rings) path(circleOf(r.at.lon, r.at.lat, r.km));
   ctx.fillStyle = THEME.redFill;
   ctx.fill('nonzero');
-  ctx.setLineDash([5, 5]);
-  ctx.strokeStyle = 'rgba(224, 82, 76, 0.4)';
-  ctx.lineWidth = 1;
-  for (const r of rings) {
-    ring(p, ctx, r.at.lon, r.at.lat, r.km);
-    ctx.stroke();
+  if (!overview(s)) {
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = 'rgba(224, 82, 76, 0.4)';
+    ctx.lineWidth = 1;
+    for (const r of rings) {
+      ring(p, ctx, r.at.lon, r.at.lat, r.km);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    for (const r of rings) sweep(ctx, s, r.sensor, r.at, r.km);
   }
-  ctx.setLineDash([]);
-  for (const r of rings) sweep(ctx, s, r.sensor, r.at, r.km);
   for (const { sensor, position } of s.frame.sensors) {
     if (sensor.kind !== 'early-warning') continue;
     // Space-watching radars reach thousands of kilometres: an outline only, or it would cover the map.
@@ -312,14 +322,20 @@ const diamond = (ctx: Ctx, x: number, y: number, r: number): void => {
   ctx.closePath();
 };
 
-/** More sensors than this and notional sites lose their map labels. */
-const CROWDED = 60;
-
 const sensorMark = (ctx: Ctx, s: Scene, sensor: Sensor, at: Position): readonly MapLabel[] => {
   // Carried sensors are drawn with their vehicle; the infrared satellite sits far off the map.
   if (sensor.mount.type === 'vehicle' || sensor.kind === 'infrared') return [];
   const xy = s.projection([at.lon, at.lat]);
   if (!xy) return [];
+  // Your own sensors are filled, and their labels always kept, so they stand out from the built-in ones.
+  const yours = sensor.id.startsWith('yours-');
+  if (!yours && overview(s) && sensor.kind !== 'early-warning') {
+    if (sensor.kind !== 'ads-b' && sensor.kind !== 'ais') {
+      ctx.fillStyle = THEME.red;
+      ctx.fillRect(xy[0] - 1.5, xy[1] - 1.5, 3, 3);
+    }
+    return [];
+  }
   // Receivers are many and small: a dot for ADS-B, a triangle for AIS, no label.
   if (sensor.kind === 'ads-b' || sensor.kind === 'ais') {
     ctx.fillStyle = sensor.kind === 'ads-b' ? THEME.adsb : THEME.ais;
@@ -335,8 +351,6 @@ const sensorMark = (ctx: Ctx, s: Scene, sensor: Sensor, at: Position): readonly 
     return [];
   }
   const r = sensor.kind === 'early-warning' ? 9 : sensor.kind === 'coastal' ? 4 : 6;
-  // Your own sensors are filled, and their labels always kept, so they stand out from the built-in ones.
-  const yours = sensor.id.startsWith('yours-');
   diamond(ctx, xy[0], xy[1], r);
   ctx.strokeStyle = THEME.red;
   ctx.lineWidth = 1.5;
@@ -346,7 +360,12 @@ const sensorMark = (ctx: Ctx, s: Scene, sensor: Sensor, at: Position): readonly 
   }
   ctx.stroke();
   // On a crowded map, notional sites go unlabelled; their names are in the panel.
-  if (!yours && s.frame.sensors.length > CROWDED && sensor.source.startsWith('Notional')) return [];
+  if (
+    !yours &&
+    s.frame.sensors.length > CROWDED &&
+    (sensor.source.startsWith('Notional') || sensor.id.startsWith('civ-'))
+  )
+    return [];
   const label = mapLabel(ctx, {
     text: sensor.name.toUpperCase(),
     x: xy[0],
