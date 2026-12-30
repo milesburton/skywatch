@@ -544,6 +544,102 @@ const silentAirliner: Vehicle = {
   },
 };
 
+type Track = Pick<Vehicle, 'kind'> & {
+  readonly n: string;
+  readonly legs: readonly Leg[];
+  readonly speedKmh: number;
+  readonly startT?: number;
+};
+
+/** An invented track nobody has identified. */
+const unknownTrack = ({ n, kind, legs, speedKmh, startT }: Track): Vehicle => ({
+  id: `trk${n}`,
+  callsign: `TRK ${n}`,
+  kind,
+  affiliation: 'unknown',
+  motion: { type: 'route', waypoints: route(legs, speedKmh, startT) },
+});
+
+/** Low and fast from the Atlantic towards a notional site. */
+const atlanticRaid = [
+  unknownTrack({
+    n: '1101',
+    kind: 'cruise-missile',
+    speedKmh: 850,
+    legs: [
+      [-12, 49, 30],
+      [-6, 50.6, 30],
+      [-2.6, 51.4, 30],
+    ],
+  }),
+];
+
+/** An airborne radar flying a racetrack over the south-western approaches. */
+const westernPatrol: Vehicle = {
+  id: 'aew2',
+  callsign: 'AEW 2',
+  kind: 'aew',
+  affiliation: 'friendly',
+  motion: { type: 'route', waypoints: racetrack([-6, 50.5, 9000], [-4, 52, 9000], 650, 4500) },
+};
+
+const UK_BASES = ALERT_BASES.filter((b) => b.nation === 'UK');
+const CHAIN = { identifyS: 240, decideS: 180, scrambleS: 300 };
+
+/** One from the north and one from the south-west, both for the same site. */
+const twoRaids = [
+  unknownTrack({
+    n: '1201',
+    kind: 'aircraft',
+    speedKmh: 850,
+    legs: [
+      [4, 56.5, 10000],
+      [-2, 52, 10000],
+    ],
+  }),
+  unknownTrack({
+    n: '1202',
+    kind: 'aircraft',
+    speedKmh: 850,
+    legs: [
+      [-12, 49, 10000],
+      [-2, 52, 10000],
+    ],
+  }),
+];
+
+/** Two slow drones seen first, then the fast track they were there to cover. */
+const saturation = [
+  unknownTrack({
+    n: '1301',
+    kind: 'drone',
+    speedKmh: 200,
+    legs: [
+      [3, 54.5, 3000],
+      [-1, 53.5, 3000],
+    ],
+  }),
+  unknownTrack({
+    n: '1302',
+    kind: 'drone',
+    speedKmh: 200,
+    legs: [
+      [3, 53, 3000],
+      [-1, 53.5, 3000],
+    ],
+  }),
+  unknownTrack({
+    n: '1303',
+    kind: 'aircraft',
+    speedKmh: 900,
+    startT: 900,
+    legs: [
+      [3.5, 58, 10000],
+      [-1, 53.5, 10000],
+    ],
+  }),
+];
+
 const WRITTEN: readonly Scenario[] = [
   {
     id: '01',
@@ -740,6 +836,7 @@ const WRITTEN: readonly Scenario[] = [
     durationS: 5400,
     vehicles: [...civilTraffic.slice(0, 2), ...northernProbe()],
     sensors: FIXED_SENSORS,
+    keyRadar: 'saxa-vord',
     bounds: { west: -14, south: 42, east: 14, north: 66 },
     objective: { label: 'OBJ-09 · NOTIONAL SITE', lon: -2.31, lat: 58.8 },
     alert: { target: 'trk9001', chain: { identifyS: 240, decideS: 180, scrambleS: 300 }, bases: ALERT_BASES },
@@ -761,6 +858,45 @@ const WRITTEN: readonly Scenario[] = [
       bases: ALERT_BASES,
       handOver: { boundary: CHANNEL_BOUNDARY },
     },
+  },
+  {
+    id: '11',
+    title: 'Under the radar',
+    brief:
+      'A low-level missile comes in from the Atlantic. The airborne radar sees it far out. Switch it off and see how late the ground radars are.',
+    epoch: '2026-12-21T07:00:00Z',
+    durationS: 4500,
+    vehicles: [...civilTraffic.slice(0, 2), westernPatrol, ...atlanticRaid],
+    sensors: [...FIXED_SENSORS, airborneRadar('aew2', 'AEW 2 (airborne radar)')],
+    bounds: { west: -14, south: 47, east: 6, north: 56 },
+    objective: { label: 'OBJ-11 · NOTIONAL SITE', lon: -2.6, lat: 51.4 },
+    alert: { target: 'trk1101', chain: CHAIN, bases: ALERT_BASES },
+  },
+  {
+    id: '12',
+    title: 'Two at once',
+    brief:
+      'Two unknown aircraft head for the same site from north and south-west, with one fighter at each of two bases. Watch which raid gets the nearer one.',
+    epoch: '2026-12-21T08:00:00Z',
+    durationS: 5400,
+    vehicles: [...civilTraffic.slice(0, 2), ...twoRaids],
+    sensors: FIXED_SENSORS,
+    bounds: { west: -14, south: 47, east: 8, north: 63 },
+    objective: { label: 'OBJ-12 · NOTIONAL SITE', lon: -2, lat: 52 },
+    alert: { target: 'trk1201', alsoTargets: ['trk1202'], chain: CHAIN, bases: UK_BASES },
+  },
+  {
+    id: '13',
+    title: 'Saturation',
+    brief:
+      'Two slow drones are seen first and take both fighters. Then a fast track appears. Who is left to send?',
+    epoch: '2026-12-21T09:00:00Z',
+    durationS: 5400,
+    vehicles: [...civilTraffic.slice(0, 2), ...saturation],
+    sensors: FIXED_SENSORS,
+    bounds: { west: -10, south: 49, east: 9, north: 59 },
+    objective: { label: 'OBJ-13 · NOTIONAL SITE', lon: -1, lat: 53.5 },
+    alert: { target: 'trk1303', alsoTargets: ['trk1301', 'trk1302'], chain: CHAIN, bases: UK_BASES },
   },
 ];
 

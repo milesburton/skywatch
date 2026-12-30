@@ -118,6 +118,8 @@ export type AlertChain = {
 /** A raid to answer: one of the bases is chosen to meet `target`. */
 export type AlertSpec = {
   readonly target: string;
+  /** More tracks to answer. Each base only goes once; the first seen is answered first. */
+  readonly alsoTargets?: readonly string[];
   readonly chain: AlertChain;
   readonly bases: readonly AlertBase[];
   /** West-to-east line between two air forces (UK north of it); crossing it hands the track over. */
@@ -147,6 +149,8 @@ export type Scenario = {
   readonly bounds?: Bounds;
   readonly responders?: readonly Responder[];
   readonly alert?: AlertSpec;
+  /** The radar whose loss the what-if switches offer. */
+  readonly keyRadar?: string;
   /** Sensors there for wider cover: drawn faintly until zoomed in, so the lesson's own stand out. */
   readonly backdrop?: ReadonlySet<string>;
   /** Opens with the recorded background traffic on, and at this coverage height. */

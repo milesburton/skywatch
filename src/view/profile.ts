@@ -1,7 +1,7 @@
 import { ballisticState, impactTime, type Phase } from '../sim/ballistic.ts';
 import { type DetectionLog, vehiclePosition } from '../sim/engine.ts';
-import { type AlertPlan, alertMargin, type InterceptPlan } from '../sim/intercept.ts';
-import type { Scenario, Vehicle } from '../sim/model.ts';
+import { type AlertPlan, alertFliers, alertMargin, type InterceptPlan, wasMet } from '../sim/intercept.ts';
+import type { AlertChain, Scenario, Vehicle } from '../sim/model.ts';
 import type { Pass } from '../sim/passes.ts';
 import { SPACE_ALT_M } from '../sim/radar.ts';
 import { clock } from './summary.ts';
@@ -228,29 +228,50 @@ const STATUS_TEXT = {
   sent: 'SENT',
   'takes-over': 'TAKES OVER',
   'standing-by': 'STANDING BY',
+  busy: 'BUSY',
   'out-of-range': 'OUT OF RANGE',
   'no-intercept': 'CANNOT REACH',
   waiting: 'WAITING',
 } as const;
 
-/**
- * The alert chain, one row per base: not seen, identify, decide, scramble and flying out, with a
- * line for when the track reaches the objective.
- */
-export const drawAlert = (
+type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+
+type ChainRow = {
+  readonly label: string;
+  readonly note: string;
+  readonly bright: boolean;
+  readonly detectT: number | null;
+  readonly launchT: number | null;
+  readonly interceptT: number | null;
+  /** When this row's track reaches the objective, marked on the row itself. */
+  readonly siteT?: number | null;
+};
+
+/** A timeline panel: not seen, identify, decide, scramble and flying out, one row each. */
+const drawChain = (
   ctx: CanvasRenderingContext2D,
-  scenario: Scenario,
-  alert: AlertPlan,
+  panel: {
+    readonly title: string;
+    readonly verdict: string;
+    readonly good: boolean;
+    readonly chain: AlertChain;
+    readonly end: number;
+    readonly rows: readonly ChainRow[];
+    readonly markers: readonly {
+      readonly t: number;
+      readonly text: string;
+      readonly colour: string;
+      readonly before?: boolean;
+    }[];
+  },
   now: number,
-  box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number },
+  box: Box,
 ): void => {
-  const target = scenario.vehicles.find((v) => v.id === alert.spec.target)?.callsign ?? '';
   const plot = { x: box.x + 74, y: box.y + 42, w: box.w - 86, h: box.h - 64 };
-  const end = scenario.durationS;
+  const { end } = panel;
   const xOf = (t: number): number => plot.x + (Math.min(end, Math.max(0, t)) / Math.max(1, end)) * plot.w;
-  const rowH = plot.h / Math.max(1, alert.options.length);
-  const { identifyS, decideS, scrambleS } = alert.spec.chain;
-  const margin = alertMargin(alert);
+  const rowH = plot.h / Math.max(1, panel.rows.length);
+  const { identifyS, decideS, scrambleS } = panel.chain;
   ctx.save();
   ctx.fillStyle = 'rgba(11, 13, 16, 0.9)';
   ctx.fillRect(box.x, box.y, box.w, box.h);
@@ -260,68 +281,53 @@ export const drawAlert = (
   ctx.letterSpacing = '1px';
   ctx.font = font(10, 600);
   ctx.fillStyle = THEME.label;
-  ctx.fillText(`ALERT CHAIN · ${target}`, box.x + 10, box.y + 16);
+  ctx.fillText(panel.title, box.x + 10, box.y + 16);
   ctx.font = font(9, 600);
-  ctx.fillStyle = margin !== null && margin >= 0 ? THEME.friendly : THEME.unknown;
-  const verdict =
-    margin === null
-      ? 'NOT MET'
-      : margin >= 0
-        ? `MET ${Math.round(margin / 60)} MIN BEFORE THE SITE`
-        : `TOO LATE BY ${Math.max(1, Math.round(-margin / 60))} MIN`;
-  ctx.fillText(verdict, box.x + 10, box.y + 30);
+  ctx.fillStyle = panel.good ? THEME.friendly : THEME.unknown;
+  ctx.fillText(panel.verdict, box.x + 10, box.y + 30);
   ctx.font = font(8);
-  for (const [i, o] of alert.options.entries()) {
+  const line = (t: number, top: number, bottom: number, colour: string, dash: number[]): void => {
+    ctx.strokeStyle = colour;
+    ctx.setLineDash(dash);
+    ctx.beginPath();
+    ctx.moveTo(xOf(t) + 0.5, top);
+    ctx.lineTo(xOf(t) + 0.5, bottom);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  };
+  for (const [i, r] of panel.rows.entries()) {
     const y = plot.y + i * rowH + 3;
     const h = rowH - 9;
-    const sent = o.status === 'sent' || o.status === 'takes-over';
-    ctx.fillStyle = sent ? THEME.white : THEME.label;
-    ctx.fillText(o.base.callsign, box.x + 10, y + 7);
-    ctx.fillStyle = sent ? THEME.friendly : THEME.label;
-    ctx.fillText(STATUS_TEXT[o.status], box.x + 10, y + h + 3);
-    ctx.globalAlpha = sent ? 1 : 0.6;
+    ctx.fillStyle = r.bright ? THEME.white : THEME.label;
+    ctx.fillText(r.label, box.x + 10, y + 7);
+    ctx.fillStyle = r.bright ? THEME.friendly : THEME.label;
+    ctx.fillText(r.note, box.x + 10, y + h + 3);
+    ctx.globalAlpha = r.bright ? 1 : 0.6;
     const seg = (from: number, to: number, colour: string): void => {
       ctx.fillStyle = colour;
       ctx.fillRect(xOf(from), y, Math.max(1, xOf(to) - xOf(from)), h);
     };
-    const d = alert.detectT;
+    const d = r.detectT;
     seg(0, d ?? end, 'rgba(120, 130, 145, 0.18)');
     if (d !== null) {
       seg(d, d + identifyS, 'rgba(240, 136, 62, 0.35)');
       seg(d + identifyS, d + identifyS + decideS, 'rgba(240, 136, 62, 0.55)');
       seg(d + identifyS + decideS, d + identifyS + decideS + scrambleS, 'rgba(240, 136, 62, 0.8)');
     }
-    const { launchT, interceptT } = o.plan;
-    if (launchT !== null && interceptT !== null) {
-      seg(launchT, interceptT, 'rgba(127, 180, 220, 0.6)');
+    if (r.launchT !== null && r.interceptT !== null) {
+      seg(r.launchT, r.interceptT, 'rgba(127, 180, 220, 0.6)');
       ctx.fillStyle = THEME.white;
-      ctx.fillRect(xOf(interceptT) - 1, y - 2, 2, h + 4);
+      ctx.fillRect(xOf(r.interceptT) - 1, y - 2, 2, h + 4);
     }
     ctx.globalAlpha = 1;
+    if (r.siteT != null) line(r.siteT, y - 2, y + h + 2, THEME.unknown, [3, 3]);
   }
-  if (alert.crossT !== null) {
-    ctx.strokeStyle = THEME.label;
-    ctx.setLineDash([2, 4]);
-    ctx.beginPath();
-    ctx.moveTo(xOf(alert.crossT) + 0.5, plot.y - 4);
-    ctx.lineTo(xOf(alert.crossT) + 0.5, plot.y + plot.h);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = THEME.label;
-    ctx.textAlign = 'right';
-    ctx.fillText('HAND-OVER', xOf(alert.crossT) - 4, plot.y - 1);
+  for (const marker of panel.markers) {
+    line(marker.t, plot.y - 4, plot.y + plot.h, marker.colour, [3, 3]);
+    ctx.fillStyle = marker.colour;
+    ctx.textAlign = marker.before ? 'right' : 'left';
+    ctx.fillText(marker.text, xOf(marker.t) + (marker.before ? -4 : 4), plot.y - 1);
     ctx.textAlign = 'left';
-  }
-  if (alert.objectiveT !== null) {
-    ctx.strokeStyle = THEME.unknown;
-    ctx.setLineDash([3, 3]);
-    ctx.beginPath();
-    ctx.moveTo(xOf(alert.objectiveT) + 0.5, plot.y - 4);
-    ctx.lineTo(xOf(alert.objectiveT) + 0.5, plot.y + plot.h);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = THEME.unknown;
-    ctx.fillText('SITE', xOf(alert.objectiveT) + 4, plot.y - 1);
   }
   const legend = [
     ['NOT SEEN', 'rgba(120, 130, 145, 0.5)'],
@@ -335,13 +341,91 @@ export const drawAlert = (
     ctx.fillText(text, x + 10, box.y + box.h - 7);
     return x + 22 + ctx.measureText(text).width;
   }, box.x + 10);
-  ctx.strokeStyle = THEME.white;
   ctx.globalAlpha = 0.6;
-  ctx.beginPath();
-  ctx.moveTo(xOf(now) + 0.5, plot.y - 4);
-  ctx.lineTo(xOf(now) + 0.5, plot.y + plot.h);
-  ctx.stroke();
+  line(now, plot.y - 4, plot.y + plot.h, THEME.white, []);
   ctx.restore();
+};
+
+const callsignOf = (scenario: Scenario, id: string): string =>
+  scenario.vehicles.find((v) => v.id === id)?.callsign ?? '';
+
+/** The alert chain for one track, one row per base. */
+export const drawAlert = (
+  ctx: CanvasRenderingContext2D,
+  scenario: Scenario,
+  alert: AlertPlan,
+  now: number,
+  box: Box,
+): void => {
+  const margin = alertMargin(alert);
+  const { crossT, objectiveT } = alert;
+  drawChain(
+    ctx,
+    {
+      title: `ALERT CHAIN · ${callsignOf(scenario, alert.spec.target)}`,
+      verdict:
+        margin === null
+          ? 'NOT MET'
+          : margin >= 0
+            ? `MET ${Math.round(margin / 60)} MIN BEFORE THE SITE`
+            : `TOO LATE BY ${Math.max(1, Math.round(-margin / 60))} MIN`,
+      good: margin !== null && margin >= 0,
+      chain: alert.spec.chain,
+      end: scenario.durationS,
+      rows: alert.options.map((o) => ({
+        label: o.base.callsign,
+        note: STATUS_TEXT[o.status],
+        bright: o.status === 'sent' || o.status === 'takes-over',
+        detectT: alert.detectT,
+        launchT: o.plan.launchT,
+        interceptT: o.plan.interceptT,
+      })),
+      markers: [
+        ...(crossT === null ? [] : [{ t: crossT, text: 'HAND-OVER', colour: THEME.label, before: true }]),
+        ...(objectiveT === null ? [] : [{ t: objectiveT, text: 'SITE', colour: THEME.unknown }]),
+      ],
+    },
+    now,
+    box,
+  );
+};
+
+/** Several tracks at once: one row per track, with who went and when it reaches the site. */
+export const drawRaids = (
+  ctx: CanvasRenderingContext2D,
+  scenario: Scenario,
+  alerts: readonly AlertPlan[],
+  now: number,
+  box: Box,
+): void => {
+  const inTime = alerts.filter(wasMet).length;
+  const spec = alerts[0]?.spec;
+  if (!spec) return;
+  drawChain(
+    ctx,
+    {
+      title: `ALERT CHAIN · ${alerts.length} TRACKS`,
+      verdict: `${inTime} OF ${alerts.length} MET IN TIME`,
+      good: inTime === alerts.length,
+      chain: spec.chain,
+      end: scenario.durationS,
+      rows: alerts.map((a) => {
+        const flier = alertFliers(a)[0];
+        return {
+          label: callsignOf(scenario, a.spec.target),
+          note: flier?.base.callsign ?? (a.detectT === null ? 'NOT SEEN' : 'NO FIGHTER'),
+          bright: wasMet(a),
+          detectT: a.detectT,
+          launchT: flier?.plan.launchT ?? null,
+          interceptT: flier?.plan.interceptT ?? null,
+          siteT: a.objectiveT,
+        };
+      }),
+      markers: [],
+    },
+    now,
+    box,
+  );
 };
 
 /**

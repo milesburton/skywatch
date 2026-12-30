@@ -7,7 +7,15 @@ import type { Affiliation, Scenario, Sensor, Vehicle } from '../sim/model.ts';
 import { covers, type Pass } from '../sim/passes.ts';
 import { detectionRangeKm, SHIP_MAST_M } from '../sim/radar.ts';
 import { type Label, placeLabels as place } from './labels.ts';
-import { drawAlert, drawPasses, drawProfile, drawReactions, profileOf, profileVehicle } from './profile.ts';
+import {
+  drawAlert,
+  drawPasses,
+  drawProfile,
+  drawRaids,
+  drawReactions,
+  profileOf,
+  profileVehicle,
+} from './profile.ts';
 import { clock } from './summary.ts';
 import { font, THEME } from './theme.ts';
 import { drawTraffic, type Mark } from './traffic.ts';
@@ -40,7 +48,7 @@ export type Scene = {
   readonly passes: readonly Pass[];
   /** Fighters sent to tracks: when they set off and where they meet them. */
   readonly plans: readonly InterceptPlan[];
-  readonly alert?: AlertPlan;
+  readonly alerts: readonly AlertPlan[];
   /** Points of a track being drawn in the scenario writer. */
   readonly draft: readonly LonLat[];
   /** Recorded background traffic on screen; empty when the layer is off. */
@@ -775,13 +783,17 @@ export const drawScene = (ctx: Ctx, s: Scene): void => {
     });
   } else if (roomy && s.passes.length > 0) {
     drawPasses(ctx, s.scenario, s.passes, s.frame.t, { x: 16, y: 52, w: PROFILE_W, h: 96 });
-  } else if (roomy && s.alert) {
-    drawAlert(ctx, s.scenario, s.alert, s.frame.t, {
+  } else if (roomy && s.alerts.length > 0) {
+    const [only, ...more] = s.alerts as readonly [AlertPlan, ...AlertPlan[]];
+    const rows = more.length > 0 ? s.alerts.length : only.options.length;
+    const box = {
       x: 16,
       y: 52,
       w: PROFILE_W,
-      h: 64 + 30 * s.alert.options.length,
-    });
+      h: 64 + 30 * rows,
+    };
+    if (more.length > 0) drawRaids(ctx, s.scenario, s.alerts, s.frame.t, box);
+    else drawAlert(ctx, s.scenario, only, s.frame.t, box);
   } else if (roomy && s.plans.length > 0) {
     drawReactions(ctx, s.scenario, s.plans, s.frame.t, {
       x: 16,

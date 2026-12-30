@@ -168,7 +168,10 @@ export const alertText = (alert: AlertPlan): string => {
   const [first, relief] = alertFliers(alert);
   const met = first?.plan.interceptT ?? null;
   if (alert.detectT === null) return 'Not seen, so no fighter is sent';
-  if (!first || met === null) return 'No alert base can meet it';
+  if (!first || met === null)
+    return alert.options.some((o) => o.status === 'busy')
+      ? 'No free fighter can meet it'
+      : 'No alert base can meet it';
   const handed =
     relief && first.status === 'sent' && alert.crossT !== null
       ? `, ${relief.base.name} takes over ${clock(relief.plan.interceptT ?? alert.crossT)}`
@@ -188,7 +191,7 @@ export const trackRows = (
   heard: ReadonlyMap<string, number>,
   passes: readonly Pass[] = [],
   plans: readonly InterceptPlan[] = [],
-  alert?: AlertPlan,
+  alerts: readonly AlertPlan[] = [],
 ): readonly TrackRow[] => {
   const name = (id: string): string => scenario.sensors.find((s) => s.id === id)?.name ?? id;
   const stations = aisStations(scenario);
@@ -202,12 +205,12 @@ export const trackRows = (
       const phase = phaseAt(v, frame.t);
       const lead = v.motion.type === 'ballistic' && arrival !== null ? `Impact ${clock(arrival)} · ` : '';
       const answering = v.silentT !== undefined && frame.t < v.silentT;
-      const reaction =
-        alert && alert.spec.target === v.id
-          ? answering
-            ? 'Answering as a civil flight'
-            : alertText(alert)
-          : reactionText(scenario, v.id, plans);
+      const alert = alerts.find((a) => a.spec.target === v.id);
+      const reaction = alert
+        ? answering
+          ? 'Answering as a civil flight'
+          : alertText(alert)
+        : reactionText(scenario, v.id, plans);
       const warning =
         reaction !== null
           ? reaction

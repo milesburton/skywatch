@@ -33,7 +33,7 @@ import {
   phaseAt,
   vehiclePosition,
 } from './sim/engine.ts';
-import { type AlertPlan, type InterceptPlan, withResponses } from './sim/intercept.ts';
+import { type AlertPlan, type InterceptPlan, withDelay, withResponses } from './sim/intercept.ts';
 import type { Scenario } from './sim/model.ts';
 import { allPassesOver, type Pass } from './sim/passes.ts';
 import { type CoveredTarget, parseSample, type TrafficSample, targetsAt, withCover } from './sim/traffic.ts';
@@ -61,6 +61,13 @@ const ALTITUDES = [
 ] as const;
 const SPEEDS = [1, 10, 30, 60, 300] as const;
 
+/** How much longer the fighters take to get airborne, for the what-if switches. */
+const DELAYS = [
+  { label: 'As written', value: 0 },
+  { label: '+10 min', value: 600 },
+  { label: '+30 min', value: 1800 },
+] as const;
+
 type State = {
   readonly scenarioIndex: number;
   readonly t: number;
@@ -73,6 +80,7 @@ type State = {
   /** Sensors you have placed, and the type you are about to place (null when not placing). */
   readonly placed: readonly PlacedSensor[];
   readonly placing: PlacedType | null;
+  readonly delayS: number;
   /** The scenario you are writing, and the track being drawn on the map (null when not drawing). */
   readonly custom: CustomScenario;
   readonly draft: CustomTrack | null;
@@ -109,6 +117,7 @@ let state: State = {
   disabled: new Set(),
   hidden: decodeLayers(params.get('hide')),
   placed: decodePlaced(params.get('add')),
+  delayS: DELAYS.find((d) => String(d.value / 60) === params.get('delay'))?.value ?? 0,
   placing: null,
   custom: linkedCustom ?? { title: '', brief: '', tracks: [] },
   draft: null,
@@ -128,16 +137,18 @@ let active: {
   readonly log: DetectionLog;
   readonly passes: readonly Pass[];
   readonly plans: readonly InterceptPlan[];
-  readonly alert?: AlertPlan;
+  readonly alerts: readonly AlertPlan[];
   readonly first: ReadonlyMap<string, FirstDetection | null>;
   readonly heard: ReadonlyMap<string, number>;
 } | null = null;
 const activeScenario = () => {
-  const key = `${state.scenarioIndex}|${[...state.disabled].sort().join(',')}|${[...state.hidden].sort().join(',')}|${encodePlaced(state.placed)}|${state.scenarioIndex === CUSTOM_INDEX ? encodeCustom(state.custom) : ''}`;
+  const key = `${state.delayS}|${state.scenarioIndex}|${[...state.disabled].sort().join(',')}|${[...state.hidden].sort().join(',')}|${encodePlaced(state.placed)}|${state.scenarioIndex === CUSTOM_INDEX ? encodeCustom(state.custom) : ''}`;
   if (active?.key !== key) {
     const s = base();
     const off = new Set([...state.disabled, ...hiddenIds(s.sensors, state.hidden)]);
-    const { scenario, plans, alert } = withResponses(scenarioWith(s, state.placed, off));
+    const { scenario, plans, alerts } = withResponses(
+      withDelay(scenarioWith(s, state.placed, off), state.delayS),
+    );
     const log = detectionLog(scenario);
     const o = scenario.objective;
     const passes = o ? allPassesOver(scenario, [o.lon, o.lat]) : [];
@@ -147,7 +158,7 @@ const activeScenario = () => {
       log,
       passes,
       plans,
-      ...(alert ? { alert } : {}),
+      alerts,
       first: firstFromLog(log),
       heard: firstHeard(scenario, log),
     };
@@ -196,6 +207,47 @@ const refreshSpeeds = segmented(
   (speed) => set({ speed }),
 );
 
+const refreshDelays = segmented(
+  $('delays'),
+  DELAYS,
+  () => state.delayS,
+  (delayS) => {
+    set({ delayS });
+    syncAddress();
+  },
+);
+
+/** The what-if switches, for scenarios with an alert chain. Sensor ones share the list's switches. */
+const renderWhatIf = (): void => {
+  const s = base();
+  $('whatif').hidden = !s.alert;
+  const airborne = s.sensors.filter((x) => x.mount.type === 'vehicle').map((x) => x.id);
+  const key = s.sensors.find((x) => x.id === s.keyRadar);
+  const choices = [
+    ...(airborne.length > 0 ? [{ label: 'No airborne radar', ids: airborne }] : []),
+    ...(key ? [{ label: `Lose ${key.name}`, ids: [key.id] }] : []),
+  ];
+  $('losses').replaceChildren(
+    ...choices.map(({ label, ids }) => {
+      const row = document.createElement('label');
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = ids.every((id) => state.disabled.has(id));
+      box.addEventListener('change', () => {
+        const next = new Set(state.disabled);
+        for (const id of ids) {
+          if (box.checked) next.add(id);
+          else next.delete(id);
+        }
+        set({ disabled: next });
+        loadScenario();
+      });
+      row.append(box, ` ${label}`);
+      return row;
+    }),
+  );
+};
+
 const scenarioSelect = $<HTMLSelectElement>('scenario');
 SCENARIOS.forEach((s, i) => {
   const o = document.createElement('option');
@@ -224,6 +276,7 @@ scenarioSelect.addEventListener('change', () => {
     scenarioIndex: Number(scenarioSelect.value),
     t: 0,
     disabled: new Set(),
+    delayS: 0,
     selected: null,
     playing: true,
     view: resetView(state.view),
@@ -294,6 +347,7 @@ const syncAddress = (): void => {
     else url.searchParams.delete(key);
   };
   keep('add', state.placed.length > 0 ? encodePlaced(state.placed) : null);
+  keep('delay', state.delayS > 0 ? String(state.delayS / 60) : null);
   keep('hide', state.hidden.size > 0 ? [...state.hidden].join(',') : null);
   const c = state.custom;
   const written = c.tracks.length > 0 || c.title !== '' || c.brief !== '';
@@ -385,6 +439,7 @@ const loadScenario = (): void => {
   $('brief').textContent = s.brief;
   const scrub = $<HTMLInputElement>('scrub');
   scrub.max = String(s.durationS);
+  renderWhatIf();
   sensorList.replaceChildren(
     ...[...s.sensors, ...placedSensors(state.placed)].map((sensor) => {
       const li = document.createElement('li');
@@ -397,6 +452,7 @@ const loadScenario = (): void => {
         if (box.checked) next.delete(sensor.id);
         else next.add(sensor.id);
         set({ disabled: next });
+        renderWhatIf();
       });
       const kind = document.createElement('span');
       kind.className = 'kind';
@@ -601,9 +657,9 @@ const renderPanel = (
   heard: ReadonlyMap<string, number>,
   passes: readonly Pass[],
   plans: readonly InterceptPlan[],
-  alert: AlertPlan | undefined,
+  alerts: readonly AlertPlan[],
 ): void => {
-  const rows = trackRows(scenario, frame, first, heard, passes, plans, alert);
+  const rows = trackRows(scenario, frame, first, heard, passes, plans, alerts);
   const key = JSON.stringify([rows, state.selected]);
   if (key === lastPanel) return;
   lastPanel = key;
@@ -640,7 +696,7 @@ const renderPanel = (
 
 /** Draws the current state. Called every frame, and straight after a resize. */
 const draw = (now: number): void => {
-  const { key, scenario, first, heard, log, passes, plans, alert } = activeScenario();
+  const { key, scenario, first, heard, log, passes, plans, alerts } = activeScenario();
   try {
     const epochMs = Date.parse(scenario.epoch);
     const frame = frameAt(scenario, state.t);
@@ -658,7 +714,7 @@ const draw = (now: number): void => {
       swaths: swathsFor(scenario, state.t),
       passes,
       plans,
-      ...(alert ? { alert } : {}),
+      alerts,
       draft: state.draft?.points ?? [],
       headings: new Map(scenario.vehicles.map((v) => [v.id, headingAt(v, state.t, epochMs)])),
       firstSeen: first,
@@ -673,7 +729,7 @@ const draw = (now: number): void => {
       sweep: (now / 20) % 360,
       selected: state.selected,
     });
-    renderPanel(scenario, frame, first, heard, passes, plans, alert);
+    renderPanel(scenario, frame, first, heard, passes, plans, alerts);
     $('error').hidden = true;
   } catch (err) {
     // Show the failure rather than a silently empty map.
@@ -685,6 +741,7 @@ const draw = (now: number): void => {
   $('play').textContent = state.playing ? 'Pause' : 'Play';
   refreshAltitudes();
   refreshSpeeds();
+  refreshDelays();
 };
 
 let last = performance.now();
