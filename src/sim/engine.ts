@@ -60,9 +60,11 @@ export const isShip = (v: Vehicle): boolean => v.kind === 'ship' || v.kind === '
 export const isTransmitting = (v: Vehicle, t: number): boolean =>
   Boolean(v.ship?.ais) && t < (v.ship?.ais?.offT ?? Number.POSITIVE_INFINITY);
 
+export const isSilent = (v: Vehicle, t: number): boolean => v.silentT !== undefined && t >= v.silentT;
+
 /** AIS for ships while they transmit it, ADS-B for airliners (unless switched off) or anything set to. */
 export const broadcastOf = (v: Vehicle, t: number): Broadcast =>
-  isTransmitting(v, t) ? 'ais' : (v.adsb ?? v.kind === 'airliner') ? 'ads-b' : null;
+  isTransmitting(v, t) ? 'ais' : !isSilent(v, t) && (v.adsb ?? v.kind === 'airliner') ? 'ads-b' : null;
 
 /** A vehicle never detects itself, so an airborne radar does not report its own aircraft. */
 const carries = (s: Sensor, v: Vehicle): boolean => s.mount.type === 'vehicle' && s.mount.vehicleId === v.id;
@@ -96,7 +98,8 @@ export const frameAt = (scenario: Scenario, t: number): Frame => {
     const seenBy = sensors
       .filter((s) => !carries(s.sensor, vehicle) && canDetect(s.sensor.spec, s.position, target, domains))
       .map((s) => s.sensor.id);
-    return [{ vehicle, position, seenBy }];
+    const shown = isSilent(vehicle, t) ? { ...vehicle, affiliation: 'unknown' as const } : vehicle;
+    return [{ vehicle: shown, position, seenBy }];
   });
   return { t, contacts, sensors };
 };

@@ -226,6 +226,7 @@ export const drawPasses = (
 
 const STATUS_TEXT = {
   sent: 'SENT',
+  'takes-over': 'TAKES OVER',
   'standing-by': 'STANDING BY',
   'out-of-range': 'OUT OF RANGE',
   'no-intercept': 'CANNOT REACH',
@@ -273,7 +274,7 @@ export const drawAlert = (
   for (const [i, o] of alert.options.entries()) {
     const y = plot.y + i * rowH + 3;
     const h = rowH - 9;
-    const sent = o.status === 'sent';
+    const sent = o.status === 'sent' || o.status === 'takes-over';
     ctx.fillStyle = sent ? THEME.white : THEME.label;
     ctx.fillText(o.base.callsign, box.x + 10, y + 7);
     ctx.fillStyle = sent ? THEME.friendly : THEME.label;
@@ -297,6 +298,19 @@ export const drawAlert = (
       ctx.fillRect(xOf(interceptT) - 1, y - 2, 2, h + 4);
     }
     ctx.globalAlpha = 1;
+  }
+  if (alert.crossT !== null) {
+    ctx.strokeStyle = THEME.label;
+    ctx.setLineDash([2, 4]);
+    ctx.beginPath();
+    ctx.moveTo(xOf(alert.crossT) + 0.5, plot.y - 4);
+    ctx.lineTo(xOf(alert.crossT) + 0.5, plot.y + plot.h);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = THEME.label;
+    ctx.textAlign = 'right';
+    ctx.fillText('HAND-OVER', xOf(alert.crossT) - 4, plot.y - 1);
+    ctx.textAlign = 'left';
   }
   if (alert.objectiveT !== null) {
     ctx.strokeStyle = THEME.unknown;

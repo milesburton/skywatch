@@ -1,4 +1,5 @@
-import { firstDetections, vehiclePosition } from './engine.ts';
+import { nationAt } from './airspace.ts';
+import { firstDetections, frameAt, vehiclePosition } from './engine.ts';
 import { distanceKm, type LonLat, type Position } from './geo.ts';
 import type { AlertBase, AlertSpec, Responder, Scenario, Vehicle, Waypoint } from './model.ts';
 
@@ -17,7 +18,12 @@ export type InterceptPlan = {
   readonly launchT: number | null;
   readonly interceptT: number | null;
   readonly point: LonLat | null;
+  /** When the fighter breaks off; it stays with the track to the end when left out. */
+  readonly untilT?: number;
 };
+
+/** When the meeting may happen: from `fromT`, and before `toT`. */
+type Window = { readonly fromT?: number; readonly toT?: number };
 
 const SEARCH_STEP_S = 5;
 
@@ -36,6 +42,7 @@ export const planIntercept = (
   detectT: number | null,
   /** The furthest from its start the fighter may meet the track. */
   maxKm: number = Number.POSITIVE_INFINITY,
+  { fromT = 0, toT = Number.POSITIVE_INFINITY }: Window = {},
 ): InterceptPlan => {
   const none = { responder: r, detectT, launchT: null, interceptT: null, point: null };
   if (detectT === null) return none;
@@ -46,7 +53,7 @@ export const planIntercept = (
   const epochMs = Date.parse(scenario.epoch);
   const steps = Math.floor((scenario.durationS - launchT) / SEARCH_STEP_S);
   const hit = Array.from({ length: steps + 1 }, (_, i) => launchT + i * SEARCH_STEP_S).find((t) => {
-    const p = vehiclePosition(target, t, epochMs);
+    const p = t >= fromT && t < toT ? vehiclePosition(target, t, epochMs) : null;
     if (p === null) return false;
     const km = distanceKm([start.lon, start.lat], [p.lon, p.lat]);
     return km <= maxKm && km <= (r.speedKmh * (t - launchT)) / 3600;
@@ -64,7 +71,8 @@ export type AlertOption = {
   readonly base: AlertBase;
   readonly plan: InterceptPlan;
   /** `out-of-range` could meet it, but only beyond its radius; `no-intercept` cannot meet it at all. */
-  readonly status: 'sent' | 'standing-by' | 'out-of-range' | 'no-intercept' | 'waiting';
+  /** `takes-over` is the other air force's fighter, meeting the track once it crosses the boundary. */
+  readonly status: 'sent' | 'takes-over' | 'standing-by' | 'out-of-range' | 'no-intercept' | 'waiting';
 };
 
 export type AlertPlan = {
@@ -73,6 +81,46 @@ export type AlertPlan = {
   readonly options: readonly AlertOption[];
   /** When the track reaches the objective; null if it never does. */
   readonly objectiveT: number | null;
+  /** When the track crosses into the other air force's airspace; null without a hand-over. */
+  readonly crossT: number | null;
+};
+
+const timesFrom = (scenario: Scenario, from: number): readonly number[] =>
+  Array.from(
+    { length: Math.max(0, Math.floor((scenario.durationS - from) / SEARCH_STEP_S) + 1) },
+    (_, i) => from + i * SEARCH_STEP_S,
+  );
+
+/** Whose airspace the track is in when the alert starts, and when it leaves it. */
+const handOverOf = (scenario: Scenario, spec: AlertSpec, detectT: number | null) => {
+  const v = scenario.vehicles.find((x) => x.id === spec.target);
+  if (!spec.handOver || !v || detectT === null) return null;
+  const { boundary } = spec.handOver;
+  const epochMs = Date.parse(scenario.epoch);
+  const sideAt = (t: number) => {
+    const p = vehiclePosition(v, t, epochMs);
+    return p ? nationAt(boundary, [p.lon, p.lat]) : null;
+  };
+  const first = sideAt(detectT);
+  const crossT = timesFrom(scenario, detectT).find((t) => {
+    const side = sideAt(t);
+    return side !== null && side !== first;
+  });
+  return first && crossT !== undefined ? { first, crossT } : null;
+};
+
+/**
+ * When the alert starts: the first detection, or for a flight that stops answering, the first time it
+ * is seen after that.
+ */
+const alertTime = (scenario: Scenario, target: string, firstSeen: number | null): number | null => {
+  const silentT = scenario.vehicles.find((v) => v.id === target)?.silentT;
+  if (silentT === undefined || firstSeen === null) return firstSeen;
+  return (
+    timesFrom(scenario, silentT).find((t) =>
+      frameAt(scenario, t).contacts.some((c) => c.vehicle.id === target && c.seenBy.length > 0),
+    ) ?? null
+  );
 };
 
 const objectiveTime = (scenario: Scenario, target: string): number | null => {
@@ -89,9 +137,14 @@ const objectiveTime = (scenario: Scenario, target: string): number | null => {
   );
 };
 
-/** Works out what each alert base could do, and sends the one that meets the track soonest. */
+/**
+ * Works out what each alert base could do, and sends the one that meets the track soonest. With a
+ * hand-over, each air force sends one: the first before the boundary, the other from it onwards.
+ */
 export const planAlert = (scenario: Scenario, spec: AlertSpec, detectT: number | null): AlertPlan => {
   const { identifyS, decideS, scrambleS } = spec.chain;
+  const hand = handOverOf(scenario, spec, detectT);
+  const takesOver = (base: AlertBase): boolean => hand !== null && base.nation !== hand.first;
   const tried = spec.bases.map((base) => {
     const r: Responder = {
       id: base.id,
@@ -101,32 +154,50 @@ export const planAlert = (scenario: Scenario, spec: AlertSpec, detectT: number |
       delayS: identifyS + decideS + scrambleS,
       speedKmh: base.speedKmh,
     };
+    const window = hand === null ? {} : takesOver(base) ? { fromT: hand.crossT } : { toT: hand.crossT };
     return {
       base,
-      plan: planIntercept(scenario, r, detectT, base.radiusKm),
-      unlimited: planIntercept(scenario, r, detectT),
+      plan: planIntercept(scenario, r, detectT, base.radiusKm, window),
+      unlimited: planIntercept(scenario, r, detectT, Number.POSITIVE_INFINITY, window),
     };
   });
-  const best = tried
-    .filter((t) => t.plan.interceptT !== null)
-    .sort((a, b) => (a.plan.interceptT ?? 0) - (b.plan.interceptT ?? 0))[0];
+  // Soonest to meet; when several would be waiting at the boundary, the nearest of them.
+  const soonest = (side: readonly (typeof tried)[number][]) => {
+    const km = ({ base, plan }: (typeof tried)[number]): number =>
+      plan.point ? distanceKm([base.lon, base.lat], plan.point) : Number.POSITIVE_INFINITY;
+    return side
+      .filter((t) => t.plan.interceptT !== null)
+      .sort((a, b) => (a.plan.interceptT ?? 0) - (b.plan.interceptT ?? 0) || km(a) - km(b))[0];
+  };
+  const sent = soonest(tried.filter((t) => !takesOver(t.base)));
+  const relief = soonest(tried.filter((t) => takesOver(t.base)));
   const status = (t: (typeof tried)[number]): AlertOption['status'] => {
     if (detectT === null) return 'waiting';
-    if (t === best) return 'sent';
+    if (t === sent) return 'sent';
+    if (t === relief) return 'takes-over';
     if (t.plan.interceptT !== null) return 'standing-by';
     return t.unlimited.interceptT !== null ? 'out-of-range' : 'no-intercept';
   };
   return {
     spec,
     detectT,
-    options: tried.map((t) => ({ base: t.base, plan: t.plan, status: status(t) })),
+    options: tried.map((t) => ({
+      base: t.base,
+      plan: t === sent && hand ? { ...t.plan, untilT: hand.crossT } : t.plan,
+      status: status(t),
+    })),
     objectiveT: objectiveTime(scenario, spec.target),
+    crossT: hand?.crossT ?? null,
   };
 };
 
+/** The fighters that fly: the one sent, then the one taking over. */
+export const alertFliers = (alert: AlertPlan): readonly AlertOption[] =>
+  (['sent', 'takes-over'] as const).flatMap((s) => alert.options.filter((o) => o.status === s));
+
 /** Seconds to spare: positive when the fighter meets the track before the objective; null if never. */
 export const alertMargin = (alert: AlertPlan): number | null => {
-  const met = alert.options.find((o) => o.status === 'sent')?.plan.interceptT ?? null;
+  const met = alertFliers(alert)[0]?.plan.interceptT ?? null;
   return met === null || alert.objectiveT === null ? null : alert.objectiveT - met;
 };
 
@@ -138,8 +209,8 @@ const responsePath = (scenario: Scenario, plan: InterceptPlan): readonly Waypoin
   const epochMs = Date.parse(scenario.epoch);
   const start = startOf(scenario, r, launchT);
   if (!start) return [];
-  // Once it reaches the track it stays with it to the end of the scenario.
-  const shadowEnd = scenario.durationS;
+  // Once it reaches the track it stays with it until it breaks off, or the scenario ends.
+  const shadowEnd = plan.untilT ?? scenario.durationS;
   const times = Array.from(
     { length: Math.floor((shadowEnd - interceptT) / 30) + 1 },
     (_, i) => interceptT + i * 30,
@@ -174,12 +245,15 @@ export const withResponses = (
   if (written.length === 0 && !scenario.alert) return { scenario, plans: [] };
   const first = firstDetections(scenario);
   const alert = scenario.alert
-    ? planAlert(scenario, scenario.alert, first.get(scenario.alert.target)?.t ?? null)
+    ? planAlert(
+        scenario,
+        scenario.alert,
+        alertTime(scenario, scenario.alert.target, first.get(scenario.alert.target)?.t ?? null),
+      )
     : undefined;
-  const sent = alert?.options.find((o) => o.status === 'sent');
   const plans = [
     ...written.map((r) => planIntercept(scenario, r, first.get(r.target)?.t ?? null)),
-    ...(sent ? [sent.plan] : []),
+    ...(alert ? alertFliers(alert).map((o) => o.plan) : []),
   ];
   const withPaths = plans.map((plan) => ({ plan, path: responsePath(scenario, plan) }));
   const diverted = scenario.vehicles.map((v) => {

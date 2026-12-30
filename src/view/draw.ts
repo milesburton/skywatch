@@ -621,8 +621,25 @@ const predictedImpacts = (ctx: Ctx, s: Scene): readonly MapLabel[] =>
       : labels;
   });
 
+/** The line between the two air forces, in a scenario with a hand-over. */
+const boundaryLine = (ctx: Ctx, s: Scene): void => {
+  const points = (s.scenario.alert?.handOver?.boundary ?? []).flatMap((at) => {
+    const xy = s.projection([at[0], at[1]]);
+    return xy ? [xy] : [];
+  });
+  if (points.length === 0) return;
+  ctx.strokeStyle = THEME.labelDim;
+  ctx.lineWidth = 1;
+  ctx.setLineDash([8, 6]);
+  ctx.beginPath();
+  for (const [i, [x, y]] of points.entries()) ctx[i === 0 ? 'moveTo' : 'lineTo'](x, y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+};
+
 /** Fighter bases, and once a fighter is on its way, a dashed line to where it will meet the track. */
 const reactions = (ctx: Ctx, s: Scene): readonly MapLabel[] => {
+  boundaryLine(ctx, s);
   const p = s.projection;
   const fields = [
     ...(s.scenario.responders ?? []).flatMap((r) => (r.from.type === 'base' ? [r.from] : [])),

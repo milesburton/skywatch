@@ -43,6 +43,8 @@ export type Vehicle = {
   readonly ship?: ShipInfo;
   /** Whether it broadcasts ADS-B. Airliners do unless told otherwise; nothing else does. */
   readonly adsb?: boolean;
+  /** When it stops answering, in seconds from the start: no more ADS-B, and it shows as unknown. */
+  readonly silentT?: number;
 };
 
 /** Ship classes, after the AIS ship-type groups. See the "Ships and AIS" page of the docs. */
@@ -118,6 +120,8 @@ export type AlertSpec = {
   readonly target: string;
   readonly chain: AlertChain;
   readonly bases: readonly AlertBase[];
+  /** West-to-east line between two air forces (UK north of it); crossing it hands the track over. */
+  readonly handOver?: { readonly boundary: readonly (readonly [number, number])[] };
 };
 
 /** A map area to open the scenario on, in degrees. */
