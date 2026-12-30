@@ -57,7 +57,7 @@ describe('panel text', () => {
   it('lists unknown tracks first, with their warning time', () => {
     const s = SCENARIOS[1];
     if (!s) throw new Error('no scenario 02');
-    const rows = trackRows(s, frameAt(s, 600), firstDetections(s));
+    const rows = trackRows(s, frameAt(s, 600), firstDetections(s), new Map());
     expect(rows[0]?.affiliation).toBe('unknown');
     const low = rows.find((r) => r.id === 'trk7701');
     expect(low?.warning).toMatch(/min warning before arrival/);

@@ -1,4 +1,5 @@
 import {
+  aisStations,
   arrivalTime,
   type FirstDetection,
   type Frame,
@@ -36,18 +37,31 @@ export const SHIP_CLASS_LABELS: Readonly<Record<ShipClass, string>> = {
   military: 'Military',
 };
 
-/** A ship's AIS line: what it says about itself, or that it says nothing. */
-export const shipText = (v: Vehicle, t: number, epochMs: number): string | null => {
+/** What AIS stations have heard of a ship: when they first did, and whether they hear it now. */
+export type Reception = { readonly firstT: number | undefined; readonly isHeard: boolean };
+
+/** A ship's AIS line. Its number is known once a station has heard it, its course only while one does. */
+export const shipText = (
+  v: Vehicle,
+  t: number,
+  epochMs: number,
+  { firstT, isHeard }: Reception,
+): string | null => {
   if (!v.ship) return null;
-  const cls = SHIP_CLASS_LABELS[v.ship.shipClass];
-  if (!v.ship.ais) return `${cls} · AIS off: radar only, not identified`;
+  const { shipClass, ais } = v.ship;
+  const cls = SHIP_CLASS_LABELS[shipClass];
+  if (!ais) return `${cls} · AIS off: radar only, not identified`;
+  const isKnown = isHeard || (firstT !== undefined && firstT <= t);
+  const who = isKnown ? `${cls} · MMSI ${ais.mmsi}` : cls;
   if (!isTransmitting(v, t))
-    return `${cls} · AIS off since ${clock(v.ship.ais.offT ?? 0)}: radar only from then on`;
+    return `${who} · AIS off since ${clock(ais.offT ?? 0)}: radar only${isKnown ? ' from then on' : ', not identified'}`;
+  if (!isHeard)
+    return isKnown ? `${who} · out of AIS range now` : `${who} · AIS on, but no station has heard it yet`;
   const heading = headingAt(v, t, epochMs);
   const speed = speedKmhAt(v, t, epochMs);
   const course = heading === null ? '---' : `${String(Math.round(heading) % 360).padStart(3, '0')}°`;
   const knots = speed === null ? '0.0' : (speed / 1.852).toFixed(1);
-  return `${cls} · MMSI ${v.ship.ais.mmsi} · ${course} · ${knots} kn`;
+  return `${who} · ${course} · ${knots} kn`;
 };
 
 /** "Seen by A, B, C and 4 more": a busy sky can have dozens of receivers on one track. */
@@ -89,7 +103,7 @@ export type TrackRow = {
    * imaging satellites: when they pass over the objective.
    */
   readonly warning: string | null;
-  /** For ships: class and AIS identity, course and speed, or that AIS is off. */
+  /** For ships: class, and what AIS has told anyone about it so far. */
   readonly identity: string | null;
 };
 
@@ -153,10 +167,13 @@ export const trackRows = (
   scenario: Scenario,
   frame: Frame,
   firstSeen: ReadonlyMap<string, FirstDetection | null>,
+  /** When an AIS station first heard each ship. */
+  heard: ReadonlyMap<string, number>,
   passes: readonly Pass[] = [],
   plans: readonly InterceptPlan[] = [],
 ): readonly TrackRow[] => {
   const name = (id: string): string => scenario.sensors.find((s) => s.id === id)?.name ?? id;
+  const stations = aisStations(scenario);
   return [...frame.contacts]
     .filter((c) => c.vehicle.kind !== 'satellite' || c.seenBy.length > 0 || c.position.altM < 2_000_000)
     .sort((a, b) => ORDER[a.vehicle.affiliation] - ORDER[b.vehicle.affiliation])
@@ -192,7 +209,10 @@ export const trackRows = (
         firstSeen:
           first === null ? 'Not yet seen' : `First seen ${clock(first.t)} by ${name(first.sensorId)}`,
         warning,
-        identity: shipText(v, frame.t, Date.parse(scenario.epoch)),
+        identity: shipText(v, frame.t, Date.parse(scenario.epoch), {
+          firstT: heard.get(v.id),
+          isHeard: c.seenBy.some((id) => stations.has(id)),
+        }),
       };
     });
 };

@@ -140,6 +140,20 @@ export const firstFromLog = (log: DetectionLog): ReadonlyMap<string, FirstDetect
 export const firstDetections = (scenario: Scenario): ReadonlyMap<string, FirstDetection | null> =>
   firstFromLog(detectionLog(scenario));
 
+/** When an AIS station first heard each ship; ships never heard are left out. */
+export const firstHeard = (scenario: Scenario, log: DetectionLog): ReadonlyMap<string, number> => {
+  const stations = aisStations(scenario);
+  return new Map(
+    [...log].flatMap(([id, firsts]) => {
+      const times = [...firsts].flatMap(([sensorId, t]) => (stations.has(sensorId) ? [t] : []));
+      return times.length > 0 ? [[id, Math.min(...times)] as const] : [];
+    }),
+  );
+};
+
+export const aisStations = (scenario: Scenario): ReadonlySet<string> =>
+  new Set(scenario.sensors.filter((s) => s.spec.domains.includes('ais')).map((s) => s.id));
+
 /** Speed over the ground at t in km/h, from positions a few seconds either side; null when not moving. */
 export const speedKmhAt = (v: Vehicle, t: number, epochMs: number): number | null => {
   const a = vehiclePosition(v, t - 5, epochMs);
