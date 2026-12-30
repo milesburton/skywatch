@@ -39,8 +39,17 @@ who it is. A ship with its AIS off is seen later, and only as an unnamed radar c
 
 ## The track list
 
-For a ship the track list adds an AIS line: class, MMSI, course and speed over the ground, worked
-out from its route. A ship with its AIS off shows **AIS off: radar only, not identified**.
+For a ship the track list adds an AIS line with its class and what the stations have learnt so far:
+
+| Situation | Line shows |
+| --- | --- |
+| AIS on, no station has heard it | **AIS on, but no station has heard it yet** |
+| Heard now | MMSI, course and speed over the ground, worked out from its route |
+| Heard earlier, now out of range | MMSI, and **out of AIS range now** |
+| Went dark after being heard | MMSI, and when its AIS went off |
+| AIS off throughout | **AIS off: radar only, not identified** |
+
+Radar alone never gives a number. Switching the AIS layer off hides them all.
 
 Ship classes follow the AIS ship-type groups: cargo (70–79), tanker (80–89), passenger (60–69),
 fishing (30), tug (52), law enforcement (55) and military (35).

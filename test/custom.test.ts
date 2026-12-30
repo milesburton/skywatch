@@ -228,8 +228,10 @@ describe('ships you write', () => {
 
     const v = s.vehicles[0];
     if (!v) throw new Error('no ship');
-    expect(shipText(v, off - 60, 0)).toMatch(/^Tanker · MMSI 199\d{6} · /);
-    expect(shipText(v, off + 60, 0)).toMatch(/^Tanker · AIS off since T\+/);
+    expect(shipText(v, off - 60, 0, { firstT: 0, isHeard: true })).toMatch(/^Tanker · MMSI 199\d{6} · /);
+    expect(shipText(v, off + 60, 0, { firstT: 0, isHeard: false })).toMatch(
+      /^Tanker · MMSI 199\d{6} · AIS off since T\+/,
+    );
   });
 
   it('get up to twelve hours, and AIS stations; other scenarios keep to three without them', () => {

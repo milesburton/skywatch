@@ -11,11 +11,19 @@ import {
   sensorsNear,
 } from '../src/data/europe.ts';
 import { SCENARIOS } from '../src/data/scenarios.ts';
-import { broadcastOf, detectionLog, firstDetections, frameAt, speedKmhAt } from '../src/sim/engine.ts';
+import {
+  broadcastOf,
+  detectionLog,
+  firstDetections,
+  firstFromLog,
+  firstHeard,
+  frameAt,
+  speedKmhAt,
+} from '../src/sim/engine.ts';
 import type { Scenario, Sensor, Vehicle } from '../src/sim/model.ts';
 import { AIS_RANGE_KM, domainsOf } from '../src/sim/radar.ts';
 import { route } from '../src/sim/route.ts';
-import { seenText, shipText } from '../src/view/summary.ts';
+import { seenText, shipText, trackRows } from '../src/view/summary.ts';
 
 const ship = (id: string, mmsi: string | null, lon0: number): Vehicle => ({
   id,
@@ -100,10 +108,74 @@ describe('broadcasts', () => {
     const v = ship('on', '199000001', 2.5);
     expect(speedKmhAt(v, 600, 0)).toBeCloseTo(30, 0);
     // A great circle heading west from 55° N starts just north of west.
-    expect(shipText(v, 600, 0)).toMatch(/^Cargo · MMSI 199000001 · 27[01]° · 16.2 kn$/);
-    expect(shipText(ship('dark', null, 2.5), 600, 0)).toMatch(/AIS off/);
+    const now = { firstT: 300, isHeard: true };
+    expect(shipText(v, 600, 0, now)).toMatch(/^Cargo · MMSI 199000001 · 27[01]° · 16.2 kn$/);
+    expect(shipText(ship('dark', null, 2.5), 600, 0, { firstT: undefined, isHeard: false })).toMatch(
+      /AIS off/,
+    );
     expect(seenText(['A', 'B'])).toBe('Seen by A, B');
     expect(seenText(['A', 'B', 'C', 'D', 'E'])).toBe('Seen by A, B, C and 2 more');
+  });
+});
+
+describe('what AIS has told anyone', () => {
+  const identities = (s: Scenario, id: string) => {
+    const log = detectionLog(s);
+    const heard = firstHeard(s, log);
+    const at = (t: number) =>
+      trackRows(s, frameAt(s, t), firstFromLog(log), heard).find((r) => r.id === id)?.identity;
+    return { at, heardT: heard.get(id) };
+  };
+
+  it('is nothing until a station hears a ship, then its number, then its course while in range', () => {
+    // Past the station from 160 km out on one side to 160 km on the other.
+    const passing = ship('on', '199000001', 2.5);
+    const through: Vehicle = {
+      ...passing,
+      motion: {
+        type: 'route',
+        waypoints: route(
+          [
+            [2.5, 55, 0],
+            [-2.5, 55, 0],
+          ],
+          120,
+        ),
+      },
+    };
+    const { at, heardT = Number.NaN } = identities(test([through], [aisStation, coastRadar]), 'on');
+    expect(at(heardT - 60)).toBe('Cargo · AIS on, but no station has heard it yet');
+    expect(at(heardT + 60)).toMatch(/^Cargo · MMSI 199000001 · \d{3}° · 64.8 kn$/);
+    expect(at(9000)).toBe('Cargo · MMSI 199000001 · out of AIS range now');
+  });
+
+  it('is not learnt from radar', () => {
+    const { at, heardT } = identities(test([ship('on', '199000001', 0.3)], [coastRadar]), 'on');
+    expect(heardT).toBeUndefined();
+    expect(at(600)).toMatch(/no station has heard it yet$/);
+  });
+
+  it('keeps the number of a ship that goes dark only if it was heard first', () => {
+    const v = ship('dark', '199000001', 0.3);
+    const dark: Vehicle = {
+      ...v,
+      ship: { shipClass: 'tanker', ais: { mmsi: '199000001', offT: 1200 } },
+    };
+    expect(identities(test([dark], [aisStation]), 'dark').at(1800)).toBe(
+      'Tanker · MMSI 199000001 · AIS off since T+20:00: radar only from then on',
+    );
+    expect(identities(test([dark], [coastRadar]), 'dark').at(1800)).toBe(
+      'Tanker · AIS off since T+20:00: radar only, not identified',
+    );
+  });
+
+  it('in scenario 06, names BALTIC TERN only once Ventspils hears it', () => {
+    const s = byId('06');
+    const tern = s.vehicles.find((x) => x.callsign === 'BALTIC TERN');
+    const { at, heardT = Number.NaN } = identities(s, tern?.id ?? '');
+    expect(heardT).toBeGreaterThan(30 * 60);
+    expect(at(heardT - 60)).not.toMatch(/MMSI/);
+    expect(at(heardT + 60)).toMatch(/MMSI 199/);
   });
 });
 

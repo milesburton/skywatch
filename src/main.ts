@@ -27,6 +27,7 @@ import {
   detectionLog,
   type FirstDetection,
   firstFromLog,
+  firstHeard,
   frameAt,
   headingAt,
   phaseAt,
@@ -128,6 +129,7 @@ let active: {
   readonly passes: readonly Pass[];
   readonly plans: readonly InterceptPlan[];
   readonly first: ReadonlyMap<string, FirstDetection | null>;
+  readonly heard: ReadonlyMap<string, number>;
 } | null = null;
 const activeScenario = () => {
   const key = `${state.scenarioIndex}|${[...state.disabled].sort().join(',')}|${[...state.hidden].sort().join(',')}|${encodePlaced(state.placed)}|${state.scenarioIndex === CUSTOM_INDEX ? encodeCustom(state.custom) : ''}`;
@@ -138,7 +140,15 @@ const activeScenario = () => {
     const log = detectionLog(scenario);
     const o = scenario.objective;
     const passes = o ? allPassesOver(scenario, [o.lon, o.lat]) : [];
-    active = { key, scenario, log, passes, plans, first: firstFromLog(log) };
+    active = {
+      key,
+      scenario,
+      log,
+      passes,
+      plans,
+      first: firstFromLog(log),
+      heard: firstHeard(scenario, log),
+    };
   }
   return active;
 };
@@ -586,10 +596,11 @@ const renderPanel = (
   scenario: Scenario,
   frame: ReturnType<typeof frameAt>,
   first: ReadonlyMap<string, FirstDetection | null>,
+  heard: ReadonlyMap<string, number>,
   passes: readonly Pass[],
   plans: readonly InterceptPlan[],
 ): void => {
-  const rows = trackRows(scenario, frame, first, passes, plans);
+  const rows = trackRows(scenario, frame, first, heard, passes, plans);
   const key = JSON.stringify([rows, state.selected]);
   if (key === lastPanel) return;
   lastPanel = key;
@@ -626,7 +637,7 @@ const renderPanel = (
 
 /** Draws the current state. Called every frame, and straight after a resize. */
 const draw = (now: number): void => {
-  const { key, scenario, first, log, passes, plans } = activeScenario();
+  const { key, scenario, first, heard, log, passes, plans } = activeScenario();
   try {
     const epochMs = Date.parse(scenario.epoch);
     const frame = frameAt(scenario, state.t);
@@ -658,7 +669,7 @@ const draw = (now: number): void => {
       sweep: (now / 20) % 360,
       selected: state.selected,
     });
-    renderPanel(scenario, frame, first, passes, plans);
+    renderPanel(scenario, frame, first, heard, passes, plans);
     $('error').hidden = true;
   } catch (err) {
     // Show the failure rather than a silently empty map.
