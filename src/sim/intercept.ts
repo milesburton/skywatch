@@ -1,6 +1,6 @@
 import { firstDetections, vehiclePosition } from './engine.ts';
 import { distanceKm, type LonLat, type Position } from './geo.ts';
-import type { Responder, Scenario, Vehicle, Waypoint } from './model.ts';
+import type { AlertBase, AlertSpec, Responder, Scenario, Vehicle, Waypoint } from './model.ts';
 
 /**
  * Reaction time: how long from a track first being seen to a fighter reaching it. A responder waits
@@ -30,7 +30,13 @@ const startOf = (scenario: Scenario, r: Responder, t: number): Position | null =
         return patrol ? vehiclePosition(patrol, t, Date.parse(scenario.epoch)) : null;
       })();
 
-export const planIntercept = (scenario: Scenario, r: Responder, detectT: number | null): InterceptPlan => {
+export const planIntercept = (
+  scenario: Scenario,
+  r: Responder,
+  detectT: number | null,
+  /** The furthest from its start the fighter may meet the track. */
+  maxKm: number = Number.POSITIVE_INFINITY,
+): InterceptPlan => {
   const none = { responder: r, detectT, launchT: null, interceptT: null, point: null };
   if (detectT === null) return none;
   const launchT = detectT + r.delayS;
@@ -41,14 +47,87 @@ export const planIntercept = (scenario: Scenario, r: Responder, detectT: number 
   const steps = Math.floor((scenario.durationS - launchT) / SEARCH_STEP_S);
   const hit = Array.from({ length: steps + 1 }, (_, i) => launchT + i * SEARCH_STEP_S).find((t) => {
     const p = vehiclePosition(target, t, epochMs);
-    return (
-      p !== null && distanceKm([start.lon, start.lat], [p.lon, p.lat]) <= (r.speedKmh * (t - launchT)) / 3600
-    );
+    if (p === null) return false;
+    const km = distanceKm([start.lon, start.lat], [p.lon, p.lat]);
+    return km <= maxKm && km <= (r.speedKmh * (t - launchT)) / 3600;
   });
   const at = hit === undefined ? null : vehiclePosition(target, hit, epochMs);
   return at && hit !== undefined
     ? { ...none, launchT, interceptT: hit, point: [at.lon, at.lat] }
     : { ...none, launchT };
+};
+
+/** How close to the objective counts as having got there. */
+export const OBJECTIVE_KM = 25;
+
+export type AlertOption = {
+  readonly base: AlertBase;
+  readonly plan: InterceptPlan;
+  /** `out-of-range` could meet it, but only beyond its radius; `no-intercept` cannot meet it at all. */
+  readonly status: 'sent' | 'standing-by' | 'out-of-range' | 'no-intercept' | 'waiting';
+};
+
+export type AlertPlan = {
+  readonly spec: AlertSpec;
+  readonly detectT: number | null;
+  readonly options: readonly AlertOption[];
+  /** When the track reaches the objective; null if it never does. */
+  readonly objectiveT: number | null;
+};
+
+const objectiveTime = (scenario: Scenario, target: string): number | null => {
+  const v = scenario.vehicles.find((x) => x.id === target);
+  const o = scenario.objective;
+  if (!v || !o) return null;
+  const epochMs = Date.parse(scenario.epoch);
+  const steps = Math.floor(scenario.durationS / SEARCH_STEP_S);
+  return (
+    Array.from({ length: steps + 1 }, (_, i) => i * SEARCH_STEP_S).find((t) => {
+      const p = vehiclePosition(v, t, epochMs);
+      return p !== null && distanceKm([o.lon, o.lat], [p.lon, p.lat]) <= OBJECTIVE_KM;
+    }) ?? null
+  );
+};
+
+/** Works out what each alert base could do, and sends the one that meets the track soonest. */
+export const planAlert = (scenario: Scenario, spec: AlertSpec, detectT: number | null): AlertPlan => {
+  const { identifyS, decideS, scrambleS } = spec.chain;
+  const tried = spec.bases.map((base) => {
+    const r: Responder = {
+      id: base.id,
+      callsign: base.callsign,
+      target: spec.target,
+      from: { type: 'base', name: base.name, lon: base.lon, lat: base.lat },
+      delayS: identifyS + decideS + scrambleS,
+      speedKmh: base.speedKmh,
+    };
+    return {
+      base,
+      plan: planIntercept(scenario, r, detectT, base.radiusKm),
+      unlimited: planIntercept(scenario, r, detectT),
+    };
+  });
+  const best = tried
+    .filter((t) => t.plan.interceptT !== null)
+    .sort((a, b) => (a.plan.interceptT ?? 0) - (b.plan.interceptT ?? 0))[0];
+  const status = (t: (typeof tried)[number]): AlertOption['status'] => {
+    if (detectT === null) return 'waiting';
+    if (t === best) return 'sent';
+    if (t.plan.interceptT !== null) return 'standing-by';
+    return t.unlimited.interceptT !== null ? 'out-of-range' : 'no-intercept';
+  };
+  return {
+    spec,
+    detectT,
+    options: tried.map((t) => ({ base: t.base, plan: t.plan, status: status(t) })),
+    objectiveT: objectiveTime(scenario, spec.target),
+  };
+};
+
+/** Seconds to spare: positive when the fighter meets the track before the objective; null if never. */
+export const alertMargin = (alert: AlertPlan): number | null => {
+  const met = alert.options.find((o) => o.status === 'sent')?.plan.interceptT ?? null;
+  return met === null || alert.objectiveT === null ? null : alert.objectiveT - met;
 };
 
 /** The fighter's path: start, straight to the meeting point, then along with the track. */
@@ -86,11 +165,22 @@ const asFighter = (r: Responder, waypoints: readonly Waypoint[]): Vehicle => ({
  */
 export const withResponses = (
   scenario: Scenario,
-): { readonly scenario: Scenario; readonly plans: readonly InterceptPlan[] } => {
-  const responders = scenario.responders ?? [];
-  if (responders.length === 0) return { scenario, plans: [] };
+): {
+  readonly scenario: Scenario;
+  readonly plans: readonly InterceptPlan[];
+  readonly alert?: AlertPlan;
+} => {
+  const written = scenario.responders ?? [];
+  if (written.length === 0 && !scenario.alert) return { scenario, plans: [] };
   const first = firstDetections(scenario);
-  const plans = responders.map((r) => planIntercept(scenario, r, first.get(r.target)?.t ?? null));
+  const alert = scenario.alert
+    ? planAlert(scenario, scenario.alert, first.get(scenario.alert.target)?.t ?? null)
+    : undefined;
+  const sent = alert?.options.find((o) => o.status === 'sent');
+  const plans = [
+    ...written.map((r) => planIntercept(scenario, r, first.get(r.target)?.t ?? null)),
+    ...(sent ? [sent.plan] : []),
+  ];
   const withPaths = plans.map((plan) => ({ plan, path: responsePath(scenario, plan) }));
   const diverted = scenario.vehicles.map((v) => {
     const own = withPaths.find(
@@ -110,5 +200,5 @@ export const withResponses = (
     .filter(({ plan, path }) => plan.responder.from.type === 'base' && path.length > 0)
     .map(({ plan, path }) => asFighter(plan.responder, path));
   const vehicles = [...diverted, ...scrambled];
-  return { scenario: { ...scenario, vehicles }, plans };
+  return { scenario: { ...scenario, vehicles }, plans, ...(alert ? { alert } : {}) };
 };

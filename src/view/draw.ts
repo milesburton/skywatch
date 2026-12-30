@@ -2,12 +2,12 @@ import { type GeoPermissibleObjects, type GeoProjection, geoCircle, geoPath } fr
 import { impactTime, type Phase } from '../sim/ballistic.ts';
 import type { DetectionLog, FirstDetection, Frame } from '../sim/engine.ts';
 import { bearingDeg, destination, kmToArcDeg, type LonLat, type Position } from '../sim/geo.ts';
-import type { InterceptPlan } from '../sim/intercept.ts';
+import type { AlertPlan, InterceptPlan } from '../sim/intercept.ts';
 import type { Affiliation, Scenario, Sensor, Vehicle } from '../sim/model.ts';
 import { covers, type Pass } from '../sim/passes.ts';
 import { detectionRangeKm, SHIP_MAST_M } from '../sim/radar.ts';
 import { type Label, placeLabels as place } from './labels.ts';
-import { drawPasses, drawProfile, drawReactions, profileOf, profileVehicle } from './profile.ts';
+import { drawAlert, drawPasses, drawProfile, drawReactions, profileOf, profileVehicle } from './profile.ts';
 import { clock } from './summary.ts';
 import { font, THEME } from './theme.ts';
 import { drawTraffic, type Mark } from './traffic.ts';
@@ -40,6 +40,7 @@ export type Scene = {
   readonly passes: readonly Pass[];
   /** Fighters sent to tracks: when they set off and where they meet them. */
   readonly plans: readonly InterceptPlan[];
+  readonly alert?: AlertPlan;
   /** Points of a track being drawn in the scenario writer. */
   readonly draft: readonly LonLat[];
   /** Recorded background traffic on screen; empty when the layer is off. */
@@ -623,9 +624,12 @@ const predictedImpacts = (ctx: Ctx, s: Scene): readonly MapLabel[] =>
 /** Fighter bases, and once a fighter is on its way, a dashed line to where it will meet the track. */
 const reactions = (ctx: Ctx, s: Scene): readonly MapLabel[] => {
   const p = s.projection;
-  const bases = (s.scenario.responders ?? []).flatMap((r) => {
-    if (r.from.type !== 'base') return [];
-    const xy = p([r.from.lon, r.from.lat]);
+  const fields = [
+    ...(s.scenario.responders ?? []).flatMap((r) => (r.from.type === 'base' ? [r.from] : [])),
+    ...(s.scenario.alert?.bases ?? []),
+  ];
+  const bases = fields.flatMap((field) => {
+    const xy = p([field.lon, field.lat]);
     if (!xy) return [];
     ctx.strokeStyle = THEME.friendly;
     ctx.lineWidth = 1.5;
@@ -636,7 +640,7 @@ const reactions = (ctx: Ctx, s: Scene): readonly MapLabel[] => {
     ctx.stroke();
     return [
       mapLabel(ctx, {
-        text: `${r.from.name.toUpperCase()} · QRA`,
+        text: `${field.name.toUpperCase()} · QRA`,
         x: xy[0],
         y: xy[1],
         gap: 10,
@@ -754,6 +758,13 @@ export const drawScene = (ctx: Ctx, s: Scene): void => {
     });
   } else if (roomy && s.passes.length > 0) {
     drawPasses(ctx, s.scenario, s.passes, s.frame.t, { x: 16, y: 52, w: PROFILE_W, h: 96 });
+  } else if (roomy && s.alert) {
+    drawAlert(ctx, s.scenario, s.alert, s.frame.t, {
+      x: 16,
+      y: 52,
+      w: PROFILE_W,
+      h: 64 + 30 * s.alert.options.length,
+    });
   } else if (roomy && s.plans.length > 0) {
     drawReactions(ctx, s.scenario, s.plans, s.frame.t, {
       x: 16,

@@ -33,7 +33,7 @@ import {
   phaseAt,
   vehiclePosition,
 } from './sim/engine.ts';
-import { type InterceptPlan, withResponses } from './sim/intercept.ts';
+import { type AlertPlan, type InterceptPlan, withResponses } from './sim/intercept.ts';
 import type { Scenario } from './sim/model.ts';
 import { allPassesOver, type Pass } from './sim/passes.ts';
 import { type CoveredTarget, parseSample, type TrafficSample, targetsAt, withCover } from './sim/traffic.ts';
@@ -128,6 +128,7 @@ let active: {
   readonly log: DetectionLog;
   readonly passes: readonly Pass[];
   readonly plans: readonly InterceptPlan[];
+  readonly alert?: AlertPlan;
   readonly first: ReadonlyMap<string, FirstDetection | null>;
   readonly heard: ReadonlyMap<string, number>;
 } | null = null;
@@ -136,7 +137,7 @@ const activeScenario = () => {
   if (active?.key !== key) {
     const s = base();
     const off = new Set([...state.disabled, ...hiddenIds(s.sensors, state.hidden)]);
-    const { scenario, plans } = withResponses(scenarioWith(s, state.placed, off));
+    const { scenario, plans, alert } = withResponses(scenarioWith(s, state.placed, off));
     const log = detectionLog(scenario);
     const o = scenario.objective;
     const passes = o ? allPassesOver(scenario, [o.lon, o.lat]) : [];
@@ -146,6 +147,7 @@ const activeScenario = () => {
       log,
       passes,
       plans,
+      ...(alert ? { alert } : {}),
       first: firstFromLog(log),
       heard: firstHeard(scenario, log),
     };
@@ -599,8 +601,9 @@ const renderPanel = (
   heard: ReadonlyMap<string, number>,
   passes: readonly Pass[],
   plans: readonly InterceptPlan[],
+  alert: AlertPlan | undefined,
 ): void => {
-  const rows = trackRows(scenario, frame, first, heard, passes, plans);
+  const rows = trackRows(scenario, frame, first, heard, passes, plans, alert);
   const key = JSON.stringify([rows, state.selected]);
   if (key === lastPanel) return;
   lastPanel = key;
@@ -637,7 +640,7 @@ const renderPanel = (
 
 /** Draws the current state. Called every frame, and straight after a resize. */
 const draw = (now: number): void => {
-  const { key, scenario, first, heard, log, passes, plans } = activeScenario();
+  const { key, scenario, first, heard, log, passes, plans, alert } = activeScenario();
   try {
     const epochMs = Date.parse(scenario.epoch);
     const frame = frameAt(scenario, state.t);
@@ -655,6 +658,7 @@ const draw = (now: number): void => {
       swaths: swathsFor(scenario, state.t),
       passes,
       plans,
+      ...(alert ? { alert } : {}),
       draft: state.draft?.points ?? [],
       headings: new Map(scenario.vehicles.map((v) => [v.id, headingAt(v, state.t, epochMs)])),
       firstSeen: first,
@@ -669,7 +673,7 @@ const draw = (now: number): void => {
       sweep: (now / 20) % 360,
       selected: state.selected,
     });
-    renderPanel(scenario, frame, first, heard, passes, plans);
+    renderPanel(scenario, frame, first, heard, passes, plans, alert);
     $('error').hidden = true;
   } catch (err) {
     // Show the failure rather than a silently empty map.

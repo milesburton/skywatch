@@ -8,7 +8,7 @@ import {
   phaseAt,
   speedKmhAt,
 } from '../sim/engine.ts';
-import type { InterceptPlan } from '../sim/intercept.ts';
+import { type AlertPlan, alertMargin, type InterceptPlan } from '../sim/intercept.ts';
 import type { Affiliation, Scenario, ShipClass, Vehicle, VehicleKind } from '../sim/model.ts';
 import type { Pass } from '../sim/passes.ts';
 
@@ -163,6 +163,20 @@ export const reactionText = (
   return `First reached by ${reached.responder.callsign} ${clock(reached.interceptT)}${after}`;
 };
 
+/** For the raid an alert answers: whether it was met before reaching the objective, in words. */
+export const alertText = (alert: AlertPlan): string => {
+  const sent = alert.options.find((o) => o.status === 'sent');
+  const met = sent?.plan.interceptT ?? null;
+  if (alert.detectT === null) return 'Not seen, so no fighter is sent';
+  if (!sent || met === null) return 'No alert base can meet it';
+  const margin = alertMargin(alert);
+  if (margin === null) return `${sent.base.name} meets it ${clock(met)}`;
+  const minutes = Math.round(Math.abs(margin) / 60);
+  return margin >= 0
+    ? `${sent.base.name} meets it ${clock(met)}, ${minutes} min before the site`
+    : `${sent.base.name} meets it ${clock(met)}, ${minutes} min after it reaches the site`;
+};
+
 export const trackRows = (
   scenario: Scenario,
   frame: Frame,
@@ -171,6 +185,7 @@ export const trackRows = (
   heard: ReadonlyMap<string, number>,
   passes: readonly Pass[] = [],
   plans: readonly InterceptPlan[] = [],
+  alert?: AlertPlan,
 ): readonly TrackRow[] => {
   const name = (id: string): string => scenario.sensors.find((s) => s.id === id)?.name ?? id;
   const stations = aisStations(scenario);
@@ -183,7 +198,8 @@ export const trackRows = (
       const arrival = arrivalTime(v);
       const phase = phaseAt(v, frame.t);
       const lead = v.motion.type === 'ballistic' && arrival !== null ? `Impact ${clock(arrival)} · ` : '';
-      const reaction = reactionText(scenario, v.id, plans);
+      const reaction =
+        alert && alert.spec.target === v.id ? alertText(alert) : reactionText(scenario, v.id, plans);
       const warning =
         reaction !== null
           ? reaction

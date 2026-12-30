@@ -92,6 +92,34 @@ export type Responder = {
   readonly speedKmh: number;
 };
 
+/** A base holding fighters at alert. `role` says whether a source supports that it really does. */
+export type AlertBase = {
+  readonly id: string;
+  readonly callsign: string;
+  readonly name: string;
+  readonly nation: 'UK' | 'FR';
+  readonly role: 'sourced' | 'assumed';
+  readonly lon: number;
+  readonly lat: number;
+  readonly speedKmh: number;
+  readonly radiusKm: number;
+  readonly source: string;
+};
+
+/** Notional seconds from first detection to a fighter airborne, one step at a time. */
+export type AlertChain = {
+  readonly identifyS: number;
+  readonly decideS: number;
+  readonly scrambleS: number;
+};
+
+/** A raid to answer: one of the bases is chosen to meet `target`. */
+export type AlertSpec = {
+  readonly target: string;
+  readonly chain: AlertChain;
+  readonly bases: readonly AlertBase[];
+};
+
 /** A map area to open the scenario on, in degrees. */
 export type Bounds = {
   readonly west: number;
@@ -114,6 +142,7 @@ export type Scenario = {
   /** Where the map opens; the UK and its approaches when left out. */
   readonly bounds?: Bounds;
   readonly responders?: readonly Responder[];
+  readonly alert?: AlertSpec;
   /** Sensors there for wider cover: drawn faintly until zoomed in, so the lesson's own stand out. */
   readonly backdrop?: ReadonlySet<string>;
   /** Opens with the recorded background traffic on, and at this coverage height. */

@@ -13,7 +13,7 @@ and how long that takes is the sum of three parts:
 3. **Flying out**: the transit from where the fighter starts to where it can meet the track.
 
 The RAF publicly describes keeping fighters on QRA at RAF Lossiemouth in Scotland and RAF Coningsby
-in Lincolnshire. Skywatch uses Lossiemouth's position. The delays and speeds below are round,
+in Lincolnshire. Scenario 05 uses Lossiemouth. The delays and speeds below are round,
 notional figures for teaching, not anyone's real readiness or performance.
 
 ## The model
@@ -48,3 +48,29 @@ Tests check both lessons.
 On the map, the QRA base is a blue square; once a fighter sets off, a dashed blue line runs to the
 point where it will meet the track, marked with a blue cross and time. The **reaction time** panel
 at the top left shows each fighter's three parts as coloured bars.
+
+## The alert chain
+
+A scenario can also give a list of alert bases instead of naming who goes.
+After the first detection come three notional delays: **identify** (4 minutes),
+**decide** (3 minutes) and **scramble** (5 minutes). Each base is then tried: its
+fighter must meet the track within a notional 900 km of home. The base that
+meets it soonest is **sent**; the others are **standing by**, **out of range**
+(they could only meet it beyond that distance) or **cannot reach** it.
+
+The panel's verdict compares the meeting with the moment the track gets within
+25 km of the site.
+
+| Base | In the scenario because |
+|---|---|
+| [RAF Lossiemouth](https://en.wikipedia.org/wiki/RAF_Lossiemouth) | Described as a Quick Reaction Alert station |
+| [RAF Coningsby](https://en.wikipedia.org/wiki/Quick_Reaction_Alert) | Described as a Quick Reaction Alert station |
+| [BA 113 Saint-Dizier](https://fr.wikipedia.org/wiki/Base_a%C3%A9rienne_113) | Rafale base; its alert role is **assumed** |
+| [BA 118 Mont-de-Marsan](https://fr.wikipedia.org/wiki/Base_a%C3%A9rienne_118) | Rafale base; its alert role is **assumed** |
+
+## Scenario 09: Northern probe
+
+Two unknown aircraft come down from the Norwegian Sea towards a notional site
+off north-east Scotland. With every radar on, Lossiemouth's fighter meets the
+leader 17 minutes before it gets there. Switch off RRH Saxa Vord and it arrives
+about two minutes too late.
