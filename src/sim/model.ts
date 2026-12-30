@@ -153,6 +153,8 @@ export type Scenario = {
   readonly keyRadar?: string;
   /** Sensors there for wider cover: drawn faintly until zoomed in, so the lesson's own stand out. */
   readonly backdrop?: ReadonlySet<string>;
+  /** Far-off cover drawn like any other sensor, without making the map count as crowded. */
+  readonly cover?: ReadonlySet<string>;
   /** Opens with the recorded background traffic on, and at this coverage height. */
   readonly traffic?: boolean;
   readonly coverageAltM?: number;

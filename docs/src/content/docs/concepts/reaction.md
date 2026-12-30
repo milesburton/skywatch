@@ -120,3 +120,11 @@ Scenarios with an alert chain have switches in the panel:
 
 The added time is kept in the page address (`delay`, in minutes), so a shared
 link shows the same case.
+
+## Which radars are on
+
+Scenarios 01, 02 and 04 carry all of wider Europe's radars, drawn faintly. 03, 05
+and 08 to 13 add the sites between 14° and 40° east (Finland, Sweden, the
+Baltics and further south). They are too far from those tracks to see them, so
+the lessons are unchanged. Nearer neighbours are left out where they would see a
+track earlier and change the result.
