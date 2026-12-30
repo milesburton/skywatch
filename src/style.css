@@ -105,6 +105,9 @@ body {
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
+.field[hidden] {
+  display: none;
+}
 .field legend {
   padding: 0;
   margin-bottom: 6px;

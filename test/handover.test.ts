@@ -14,7 +14,8 @@ const spec: AlertSpec = found.alert;
 const flight = s.vehicles.find((v) => v.id === spec.target);
 if (!flight) throw new Error('no flight');
 const run = (scenario: Scenario) => {
-  const { alert, plans, scenario: flown } = withResponses(scenario);
+  const { alerts, plans, scenario: flown } = withResponses(scenario);
+  const alert = alerts[0];
   if (!alert) throw new Error('no alert plan');
   return { alert, plans, flown };
 };
@@ -46,7 +47,7 @@ describe('a flight that stops answering', () => {
   it('is listed as a civil flight until then', () => {
     const { alert } = run(s);
     const warning = (t: number) =>
-      trackRows(s, frameAt(s, t), new Map(), new Map(), [], [], alert).find((r) => r.id === flight.id)
+      trackRows(s, frameAt(s, t), new Map(), new Map(), [], [], [alert]).find((r) => r.id === flight.id)
         ?.warning;
     expect(warning(0)).toBe('Answering as a civil flight');
     expect(warning(600)).toBe(alertText(alert));

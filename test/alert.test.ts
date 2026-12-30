@@ -11,7 +11,8 @@ if (!found?.alert) throw new Error('no scenario 09');
 const s: Scenario = found;
 const spec: AlertSpec = found.alert;
 const run = (scenario: Scenario) => {
-  const { alert, plans, scenario: flown } = withResponses(scenario);
+  const { alerts, plans, scenario: flown } = withResponses(scenario);
+  const alert = alerts[0];
   if (!alert) throw new Error('no alert plan');
   return { alert, plans, flown };
 };

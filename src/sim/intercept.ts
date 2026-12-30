@@ -72,7 +72,14 @@ export type AlertOption = {
   readonly plan: InterceptPlan;
   /** `out-of-range` could meet it, but only beyond its radius; `no-intercept` cannot meet it at all. */
   /** `takes-over` is the other air force's fighter, meeting the track once it crosses the boundary. */
-  readonly status: 'sent' | 'takes-over' | 'standing-by' | 'out-of-range' | 'no-intercept' | 'waiting';
+  readonly status:
+    | 'sent'
+    | 'takes-over'
+    | 'standing-by'
+    | 'busy'
+    | 'out-of-range'
+    | 'no-intercept'
+    | 'waiting';
 };
 
 export type AlertPlan = {
@@ -141,7 +148,13 @@ const objectiveTime = (scenario: Scenario, target: string): number | null => {
  * Works out what each alert base could do, and sends the one that meets the track soonest. With a
  * hand-over, each air force sends one: the first before the boundary, the other from it onwards.
  */
-export const planAlert = (scenario: Scenario, spec: AlertSpec, detectT: number | null): AlertPlan => {
+export const planAlert = (
+  scenario: Scenario,
+  spec: AlertSpec,
+  detectT: number | null,
+  /** Bases already sent to another track. */
+  taken: ReadonlySet<string> = new Set(),
+): AlertPlan => {
   const { identifyS, decideS, scrambleS } = spec.chain;
   const hand = handOverOf(scenario, spec, detectT);
   const takesOver = (base: AlertBase): boolean => hand !== null && base.nation !== hand.first;
@@ -166,13 +179,14 @@ export const planAlert = (scenario: Scenario, spec: AlertSpec, detectT: number |
     const km = ({ base, plan }: (typeof tried)[number]): number =>
       plan.point ? distanceKm([base.lon, base.lat], plan.point) : Number.POSITIVE_INFINITY;
     return side
-      .filter((t) => t.plan.interceptT !== null)
+      .filter((t) => t.plan.interceptT !== null && !taken.has(t.base.id))
       .sort((a, b) => (a.plan.interceptT ?? 0) - (b.plan.interceptT ?? 0) || km(a) - km(b))[0];
   };
   const sent = soonest(tried.filter((t) => !takesOver(t.base)));
   const relief = soonest(tried.filter((t) => takesOver(t.base)));
   const status = (t: (typeof tried)[number]): AlertOption['status'] => {
     if (detectT === null) return 'waiting';
+    if (taken.has(t.base.id)) return 'busy';
     if (t === sent) return 'sent';
     if (t === relief) return 'takes-over';
     if (t.plan.interceptT !== null) return 'standing-by';
@@ -191,6 +205,44 @@ export const planAlert = (scenario: Scenario, spec: AlertSpec, detectT: number |
   };
 };
 
+/**
+ * Every track the alert has to answer, in the order they are answered: first seen, first served, and
+ * between two seen together, the one that reaches the objective sooner.
+ */
+export const planRaids = (
+  scenario: Scenario,
+  spec: AlertSpec,
+  firstSeen: (target: string) => number | null,
+): readonly AlertPlan[] => {
+  const never = Number.POSITIVE_INFINITY;
+  return [spec.target, ...(spec.alsoTargets ?? [])]
+    .map((target) => ({
+      target,
+      detectT: alertTime(scenario, target, firstSeen(target)),
+      objectiveT: objectiveTime(scenario, target),
+    }))
+    .sort(
+      (a, b) =>
+        (a.detectT ?? never) - (b.detectT ?? never) || (a.objectiveT ?? never) - (b.objectiveT ?? never),
+    )
+    .reduce<{ readonly plans: readonly AlertPlan[]; readonly taken: ReadonlySet<string> }>(
+      ({ plans, taken }, { target, detectT }) => {
+        const plan = planAlert(scenario, { ...spec, target }, detectT, taken);
+        const sent = alertFliers(plan).map((o) => o.base.id);
+        return { plans: [...plans, plan], taken: new Set([...taken, ...sent]) };
+      },
+      { plans: [], taken: new Set() },
+    ).plans;
+};
+
+/** The same scenario with fighters taking `extraS` longer to get airborne. */
+export const withDelay = (scenario: Scenario, extraS: number): Scenario => {
+  const { alert } = scenario;
+  if (!alert || extraS === 0) return scenario;
+  const chain = { ...alert.chain, scrambleS: alert.chain.scrambleS + extraS };
+  return { ...scenario, alert: { ...alert, chain } };
+};
+
 /** The fighters that fly: the one sent, then the one taking over. */
 export const alertFliers = (alert: AlertPlan): readonly AlertOption[] =>
   (['sent', 'takes-over'] as const).flatMap((s) => alert.options.filter((o) => o.status === s));
@@ -200,6 +252,10 @@ export const alertMargin = (alert: AlertPlan): number | null => {
   const met = alertFliers(alert)[0]?.plan.interceptT ?? null;
   return met === null || alert.objectiveT === null ? null : alert.objectiveT - met;
 };
+
+/** Whether a fighter reaches the track, and before the track reaches the objective if it goes there. */
+export const wasMet = (alert: AlertPlan): boolean =>
+  alertFliers(alert).length > 0 && (alertMargin(alert) ?? 0) >= 0;
 
 /** The fighter's path: start, straight to the meeting point, then along with the track. */
 const responsePath = (scenario: Scenario, plan: InterceptPlan): readonly Waypoint[] => {
@@ -239,21 +295,18 @@ export const withResponses = (
 ): {
   readonly scenario: Scenario;
   readonly plans: readonly InterceptPlan[];
-  readonly alert?: AlertPlan;
+  /** One for each track the alert answers. */
+  readonly alerts: readonly AlertPlan[];
 } => {
   const written = scenario.responders ?? [];
-  if (written.length === 0 && !scenario.alert) return { scenario, plans: [] };
+  if (written.length === 0 && !scenario.alert) return { scenario, plans: [], alerts: [] };
   const first = firstDetections(scenario);
-  const alert = scenario.alert
-    ? planAlert(
-        scenario,
-        scenario.alert,
-        alertTime(scenario, scenario.alert.target, first.get(scenario.alert.target)?.t ?? null),
-      )
-    : undefined;
+  const alerts = scenario.alert
+    ? planRaids(scenario, scenario.alert, (target) => first.get(target)?.t ?? null)
+    : [];
   const plans = [
     ...written.map((r) => planIntercept(scenario, r, first.get(r.target)?.t ?? null)),
-    ...(alert ? alertFliers(alert).map((o) => o.plan) : []),
+    ...alerts.flatMap((a) => alertFliers(a).map((o) => o.plan)),
   ];
   const withPaths = plans.map((plan) => ({ plan, path: responsePath(scenario, plan) }));
   const diverted = scenario.vehicles.map((v) => {
@@ -274,5 +327,5 @@ export const withResponses = (
     .filter(({ plan, path }) => plan.responder.from.type === 'base' && path.length > 0)
     .map(({ plan, path }) => asFighter(plan.responder, path));
   const vehicles = [...diverted, ...scrambled];
-  return { scenario: { ...scenario, vehicles }, plans, ...(alert ? { alert } : {}) };
+  return { scenario: { ...scenario, vehicles }, plans, alerts };
 };

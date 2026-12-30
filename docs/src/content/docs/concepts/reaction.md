@@ -91,3 +91,32 @@ the second sends one.
 The boundary is drawn by hand down the middle of the Channel. It is **not** the
 real boundary between flight information regions, and real hand-overs follow
 agreed procedures that are not modelled here.
+
+## Several tracks at once
+
+A scenario can ask for more than one track to be answered. Here each base sends
+one fighter only, and tracks are answered in the order they are first seen (the
+one reaching the site sooner, if seen together). A base already sent shows as
+**busy**. Real air forces can send more than this and choose by threat; the rule
+is kept simple so the cost of the first decision is easy to see.
+
+## Scenarios 11 to 13
+
+| # | Lesson |
+|---|---|
+| 11 Under the radar | A missile at 30 m is seen by the airborne radar long before the ground radars. With it, a fighter meets the missile 7 minutes before the site; without it, no fighter can meet it |
+| 12 Two at once | Either raid alone is met in time. Together, the nearer base has gone to the first, and the second is met about a minute late |
+| 13 Saturation | Two slow drones are seen first and take both fighters, leaving none for the fast track behind them |
+
+Scenarios 12 and 13 use the UK bases only.
+
+## What if
+
+Scenarios with an alert chain have switches in the panel:
+
+- **As written, +10 min, +30 min** add to the time fighters take to get airborne.
+- **No airborne radar** and **Lose** a named radar switch those sensors off, the
+  same as unticking them in the sensor list.
+
+The added time is kept in the page address (`delay`, in minutes), so a shared
+link shows the same case.
