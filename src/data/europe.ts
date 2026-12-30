@@ -400,11 +400,10 @@ export const EUROPE_RADARS: readonly Sensor[] = [
  */
 export const BACKDROP_RADARS: readonly Sensor[] = EUROPE_RADARS.filter((s) => s.kind !== 'early-warning');
 
-export const withBackdrop = (s: Scenario): Scenario => ({
-  ...s,
-  sensors: [...s.sensors, ...BACKDROP_RADARS],
-  backdrop: new Set(BACKDROP_RADARS.map((r) => r.id)),
-});
+export const withBackdrop = (s: Scenario, extra: readonly Sensor[] = []): Scenario => {
+  const behind = [...BACKDROP_RADARS, ...extra];
+  return { ...s, sensors: [...s.sensors, ...behind], backdrop: new Set(behind.map((r) => r.id)) };
+};
 
 export const ADSB_RECEIVERS: readonly Sensor[] = ADSB.map(
   toSensor('ads-b', { rangeKm: ADSB_RANGE_KM, domains: ['ads-b'] }, 'ADS-B'),

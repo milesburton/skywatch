@@ -3,6 +3,7 @@ import {
   type FirstDetection,
   type Frame,
   headingAt,
+  isTransmitting,
   phaseAt,
   speedKmhAt,
 } from '../sim/engine.ts';
@@ -40,6 +41,8 @@ export const shipText = (v: Vehicle, t: number, epochMs: number): string | null 
   if (!v.ship) return null;
   const cls = SHIP_CLASS_LABELS[v.ship.shipClass];
   if (!v.ship.ais) return `${cls} · AIS off: radar only, not identified`;
+  if (!isTransmitting(v, t))
+    return `${cls} · AIS off since ${clock(v.ship.ais.offT ?? 0)}: radar only from then on`;
   const heading = headingAt(v, t, epochMs);
   const speed = speedKmhAt(v, t, epochMs);
   const course = heading === null ? '---' : `${String(Math.round(heading) % 360).padStart(3, '0')}°`;

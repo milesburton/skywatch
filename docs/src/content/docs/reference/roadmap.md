@@ -49,6 +49,7 @@ description: What is done and what comes next.
   side, height and speed; give the scenario a title and brief.
 - Shared through the address, checked field by field when read back in.
 - Public: the repository and a hosted copy at milesburton.com/skywatch/.
+- Ships with a class and AIS that is on, off, or goes off on the way.
 
 ## Milestone 7: ships, AIS and all of Europe (done)
 
@@ -103,5 +104,4 @@ variables, then the server routes, the normaliser and the switch, each with test
 ## Later
 
 - Your scenarios and placed sensors against the Europe-wide catalogue (they use the UK set now).
-- AIS ships in the scenario writer.
 - Ideas welcome as GitHub issues.

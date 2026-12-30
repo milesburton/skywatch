@@ -1,13 +1,16 @@
 import {
+  type AisUse,
   type CustomScenario,
   type CustomTrack,
   LIMITS,
-  MIN_POINTS,
   pointsAllowed,
+  pointsNeeded,
   TRACK_TYPES,
   type TrackType,
+  voyageOf,
 } from './data/custom.ts';
-import type { Affiliation } from './sim/model.ts';
+import type { Affiliation, ShipClass } from './sim/model.ts';
+import { clock, SHIP_CLASS_LABELS } from './view/summary.ts';
 
 /**
  * The "Write a scenario" controls. Holds no state of its own: it reads and changes the page's
@@ -27,6 +30,34 @@ const AFFILIATION_LABELS: Readonly<Record<Affiliation, string>> = {
   friendly: 'Friendly (blue)',
   civil: 'Civil (white)',
 };
+const AIS_LABELS: Readonly<Record<AisUse, string>> = {
+  on: 'On',
+  dark: 'Off at 2nd point',
+  off: 'Off',
+};
+
+/** A track in words, for the list. */
+export const trackText = (t: CustomTrack): string => {
+  if (t.type === 'ballistic') return 'launch to target';
+  if (t.type !== 'ship') return `${t.altM.toLocaleString('en-GB')} m · ${t.speedKmh} km/h`;
+  const { darkT, isCut } = voyageOf(t);
+  const cls = SHIP_CLASS_LABELS[t.ship?.shipClass ?? 'cargo'].toLowerCase();
+  const ais = darkT !== null ? `off at ${clock(darkT)}` : t.ship?.ais === 'on' ? 'on' : 'off';
+  return `${cls} · ${t.speedKmh} km/h · AIS ${ais}${isCut ? ' · too far to finish in 12 hours' : ''}`;
+};
+
+/** What to click next. */
+export const drawingHint = (d: CustomTrack): string => {
+  const n = d.points.length;
+  if (d.type === 'ballistic') return n === 0 ? 'Click the launch point.' : 'Click the target.';
+  if (d.ship?.ais === 'dark' && n < 3)
+    return [
+      'Click where the ship sets off.',
+      'Click where its AIS goes off.',
+      'Click where it goes next, unannounced.',
+    ][n] as string;
+  return `Click the map to add points (${n} so far), then Finish track. Esc cancels.`;
+};
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
@@ -44,6 +75,10 @@ export const mountWriter = (host: WriterHost): { readonly render: () => void } =
   const affiliation = $<HTMLSelectElement>('w-aff');
   const height = $<HTMLSelectElement>('w-alt');
   const speed = $<HTMLInputElement>('w-speed');
+  const shipClass = $<HTMLSelectElement>('w-class');
+  const ais = $<HTMLSelectElement>('w-ais');
+  const shipFields = $('w-ship');
+  const heightField = $('w-height');
   const add = $<HTMLButtonElement>('w-add');
   const done = $<HTMLButtonElement>('w-done');
   const cancel = $<HTMLButtonElement>('w-cancel');
@@ -61,11 +96,18 @@ export const mountWriter = (host: WriterHost): { readonly render: () => void } =
   );
   height.append(...HEIGHTS.map((h) => option(String(h), `${h.toLocaleString('en-GB')} m`)));
 
+  shipClass.append(
+    ...(Object.keys(SHIP_CLASS_LABELS) as ShipClass[]).map((c) => option(c, SHIP_CLASS_LABELS[c])),
+  );
+  ais.append(...(Object.keys(AIS_LABELS) as AisUse[]).map((a) => option(a, AIS_LABELS[a])));
+
   /** Choosing a type fills in its usual height and speed, which can then be changed. */
   const applyDefaults = (): void => {
     const spec = TRACK_TYPES[type.value as TrackType];
     height.value = String(HEIGHTS.find((h) => h >= spec.altM) ?? 30);
     speed.value = String(spec.speedKmh);
+    shipFields.hidden = type.value !== 'ship';
+    heightField.hidden = type.value === 'ship';
   };
   type.addEventListener('change', applyDefaults);
   applyDefaults();
@@ -75,6 +117,9 @@ export const mountWriter = (host: WriterHost): { readonly render: () => void } =
     affiliation: affiliation.value as Affiliation,
     altM: Number(height.value),
     speedKmh: Math.min(LIMITS.speedKmh[1], Math.max(LIMITS.speedKmh[0], Number(speed.value) || 0)),
+    ...(type.value === 'ship'
+      ? { ship: { shipClass: shipClass.value as ShipClass, ais: ais.value as AisUse } }
+      : {}),
   });
 
   title.addEventListener('change', () => host.setCustom({ ...host.custom(), title: title.value }));
@@ -83,7 +128,7 @@ export const mountWriter = (host: WriterHost): { readonly render: () => void } =
   cancel.addEventListener('click', () => host.setDraft(null));
   done.addEventListener('click', () => {
     const d = host.draft();
-    if (!d || d.points.length < MIN_POINTS) return;
+    if (!d || d.points.length < pointsNeeded(d)) return;
     host.setDraft(null);
     host.setCustom({ ...host.custom(), tracks: [...host.custom().tracks, d] });
   });
@@ -99,27 +144,19 @@ export const mountWriter = (host: WriterHost): { readonly render: () => void } =
     if (document.activeElement !== brief) brief.value = c.brief;
     const full = c.tracks.length >= LIMITS.tracks;
     add.disabled = d !== null || full;
-    done.disabled = !d || d.points.length < MIN_POINTS;
+    done.disabled = !d || d.points.length < pointsNeeded(d);
     cancel.disabled = !d;
     clear.disabled = c.tracks.length === 0 && !c.title && !c.brief;
     hint.textContent = full
       ? `At most ${LIMITS.tracks} tracks. Remove one to add another.`
       : !d
         ? 'Choose a type, then Add track and click the map. Your scenario runs against the built-in radars and any you placed.'
-        : d.type === 'ballistic'
-          ? d.points.length === 0
-            ? 'Click the launch point.'
-            : 'Click the target.'
-          : `Click the map to add points (${d.points.length} so far), then Finish track. Esc cancels.`;
+        : drawingHint(d);
     list.replaceChildren(
       ...c.tracks.map((t, i) => {
         const li = document.createElement('li');
         const name = document.createElement('span');
-        const detail =
-          t.type === 'ballistic'
-            ? 'launch to target'
-            : `${t.altM.toLocaleString('en-GB')} m · ${t.speedKmh} km/h`;
-        name.textContent = `TRK ${1001 + i} · ${TRACK_TYPES[t.type].label.split(' (')[0]} · ${t.affiliation} · ${detail}`;
+        name.textContent = `TRK ${1001 + i} · ${TRACK_TYPES[t.type].label.split(' (')[0]} · ${t.affiliation} · ${trackText(t)}`;
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.className = 'remove';

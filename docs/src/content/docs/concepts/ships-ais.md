@@ -20,7 +20,8 @@ These are **cooperative** sources: they only work when the target joins in. Rada
 ## How Skywatch models them
 
 - Airliners broadcast ADS-B; other aircraft (and anything with `adsb: false`) do not.
-- Ships with an MMSI broadcast AIS; ships whose AIS is off (`ais: null`) do not.
+- Ships with an MMSI broadcast AIS; ships whose AIS is off (`ais: null`) do not. A ship can also
+  switch its AIS off on the way (`offT`).
 - ADS-B receivers and AIS shore stations hear only those broadcasts, never a silent target.
 - Reception is line of sight, worked out with the same rule as the
   [radar horizon](/concepts/radar-horizon/): VHF and 1090 MHz bend over the horizon about as much as
@@ -53,6 +54,13 @@ The **Layers** switches turn whole layers on and off: radar (red), ADS-B receive
 soft green cover) and AIS stations (teal triangles, teal cover). First-seen times are worked out
 again at once. Turning radar off in scenario 06 or 07 shows what the cooperative picture alone
 misses.
+
+## A ship that goes dark
+
+[Write your own](/guides/using/#ships-and-ais): draw a ship out from the coast and have its AIS go off at the second
+point. The stations hear it until then. Afterwards only radar can find it, so past the radar horizon (about 50 km
+for a coastal radar, further for one on high ground) it is lost, and turns up again only when it nears another. The last place and course it broadcast are all
+anyone has to go on.
 
 ## Scenario 06: Baltic shipping
 

@@ -58,7 +58,7 @@ const ALTITUDES = [
   { label: '3 km', altM: 3000 },
   { label: '10 km', altM: 10000 },
 ] as const;
-const SPEEDS = [1, 10, 30, 60] as const;
+const SPEEDS = [1, 10, 30, 60, 300] as const;
 
 type State = {
   readonly scenarioIndex: number;

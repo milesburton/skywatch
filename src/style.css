@@ -404,7 +404,10 @@ canvas.placing {
 .writer textarea {
   resize: vertical;
 }
-.writer .pair {
+.writer [hidden] {
+  display: none;
+}
+.writer .pair:not([hidden]) {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;

@@ -51,7 +51,11 @@ export type ShipClass = 'cargo' | 'tanker' | 'passenger' | 'fishing' | 'tug' | '
 export type ShipInfo = {
   readonly shipClass: ShipClass;
   /** Invented 9-digit MMSI; null when the ship is not transmitting AIS. */
-  readonly ais: { readonly mmsi: string } | null;
+  readonly ais: {
+    readonly mmsi: string;
+    /** When it switches its AIS off, in seconds from the start; left out if it never does. */
+    readonly offT?: number;
+  } | null;
 };
 
 export type SensorKind =
