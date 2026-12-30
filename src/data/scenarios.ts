@@ -2,6 +2,7 @@ import { interpolate } from '../sim/geo.ts';
 import type { Affiliation, Scenario, ShipClass, Vehicle } from '../sim/model.ts';
 import { parseTles } from '../sim/orbit.ts';
 import { type Leg, racetrack, route } from '../sim/route.ts';
+import { ALERT_BASES } from './bases.ts';
 import { EUROPE_BOUNDS, EUROPE_RADARS, EUROPE_SENSORS, sensorsNear, withBackdrop } from './europe.ts';
 import { airborneRadar, EARLY_WARNING_SATELLITE, FIXED_SENSORS, shipRadar } from './sensors.ts';
 import tleText from './tle-snapshot.txt?raw';
@@ -499,6 +500,28 @@ const europeTraffic: readonly Vehicle[] = [
 
 const WESTERN_EUROPE = { west: -11, south: 43, east: 22, north: 61 };
 
+/** A lead aircraft and a second one a little behind and to the east. */
+function northernProbe(): Vehicle[] {
+  return [0, 1].map((i) => ({
+    id: `trk900${i + 1}`,
+    callsign: `TRK 900${i + 1}`,
+    kind: 'aircraft',
+    affiliation: 'unknown',
+    motion: {
+      type: 'route',
+      waypoints: route(
+        [
+          [1 + i, 64.5 + i * 0.3, 10000],
+          [-1.5 + i, 61.5 + i * 0.3, 10000],
+          [-2.4 + i, 58.5, 10000],
+          [-2.4 + i, 55.5, 10000],
+        ],
+        750,
+      ),
+    },
+  }));
+}
+
 const WRITTEN: readonly Scenario[] = [
   {
     id: '01',
@@ -685,6 +708,19 @@ const WRITTEN: readonly Scenario[] = [
     bounds: WESTERN_EUROPE,
     traffic: true,
     coverageAltM: 30,
+  },
+  {
+    id: '09',
+    title: 'Northern probe',
+    brief:
+      'Two unknown aircraft come down from the Norwegian Sea towards a notional site. Is one of them seen in time for a fighter to meet it first? Switch off RRH Saxa Vord and ask again.',
+    epoch: '2026-12-21T05:00:00Z',
+    durationS: 5400,
+    vehicles: [...civilTraffic.slice(0, 2), ...northernProbe()],
+    sensors: FIXED_SENSORS,
+    bounds: { west: -14, south: 42, east: 14, north: 66 },
+    objective: { label: 'OBJ-09 · NOTIONAL SITE', lon: -2.31, lat: 58.8 },
+    alert: { target: 'trk9001', chain: { identifyS: 240, decideS: 180, scrambleS: 300 }, bases: ALERT_BASES },
   },
 ];
 
