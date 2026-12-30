@@ -30,7 +30,7 @@ and 05 keep to their few radars, which their lessons depend on.
 ## Background traffic
 
 **Background traffic** adds many targets behind the scenario. It is off until you tick it or open a
-link with `traffic=on`, except in scenario 08, which is built around it. It is a recording: ships under way in Danish waters from 10:00 to 10:59 UTC on
+link with `traffic=on`, except in scenario 08, which is built around it (`traffic=off` turns it off there). It is a recording: ships under way in Danish waters from 10:00 to 10:59 UTC on
 15 December 2026, and aircraft over Europe in the same hour. It plays from the start of the scenario
 whatever its clock says.
 
@@ -123,7 +123,8 @@ scenario 05 (see [Fighter reaction time](/concepts/reaction/)).
 
 ## Sharing a view
 
-The address can open a scenario at a moment and coverage height:
+The address follows the scenario, coverage height, layers and traffic you choose, so copy it to share
+what you see. To link to a moment as well, add `t`, in seconds:
 `?scenario=02&t=1500&alt=30` opens scenario 02, paused 25 minutes in, with coverage for a 30 m
 target. Without `t` the scenario plays from the start. Your sensors are kept in the address as
 `add=h:1.50,60.30;m:-6.20,58.60` (`m` coastal, `h` hilltop, `s` space-watching, then

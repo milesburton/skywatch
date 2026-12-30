@@ -172,7 +172,10 @@ const refreshAltitudes = segmented(
   $('altitudes'),
   ALTITUDES.map((a) => ({ label: a.label, value: a.altM })),
   () => state.coverageAltM,
-  (altM) => set({ coverageAltM: altM }),
+  (altM) => {
+    set({ coverageAltM: altM });
+    syncAddress();
+  },
 );
 const refreshSpeeds = segmented(
   $('speeds'),
@@ -214,6 +217,7 @@ scenarioSelect.addEventListener('change', () => {
     view: resetView(state.view),
   });
   applyOpening(before, base());
+  syncAddress();
   loadScenario();
 });
 
@@ -270,7 +274,7 @@ const setPlaced = (placed: readonly PlacedSensor[]): void => {
   loadScenario();
 };
 
-/** Keeps the address in step with your sensors and scenario, so the view can be shared as it is. */
+/** Keeps the address in step with the scenario and your changes to it, so the view can be shared as it is. */
 const syncAddress = (): void => {
   const url = new URL(window.location.href);
   const keep = (key: string, value: string | null): void => {
@@ -282,8 +286,13 @@ const syncAddress = (): void => {
   const c = state.custom;
   const written = c.tracks.length > 0 || c.title !== '' || c.brief !== '';
   keep('s', written ? encodeCustom(c) : null);
-  keep('traffic', trafficOn ? 'on' : null);
-  if (state.scenarioIndex === CUSTOM_INDEX) keep('scenario', CUSTOM_ID);
+  const opening = base();
+  keep('traffic', trafficOn === Boolean(opening.traffic) ? null : trafficOn ? 'on' : 'off');
+  keep('alt', state.coverageAltM === (opening.coverageAltM ?? 10_000) ? null : String(state.coverageAltM));
+  const id = state.scenarioIndex === CUSTOM_INDEX ? CUSTOM_ID : opening.id;
+  // A linked moment belongs to the scenario it was linked with.
+  if (url.searchParams.has('scenario') && url.searchParams.get('scenario') !== id) keep('t', null);
+  keep('scenario', id);
   window.history.replaceState(null, '', url);
 };
 
@@ -690,5 +699,6 @@ loadScenario();
 renderPlacing();
 writer.render();
 resize();
-if (params.get('traffic') === 'on' || base().traffic) void setTraffic(true);
+if (params.get('traffic') === 'on' || (base().traffic && params.get('traffic') !== 'off'))
+  void setTraffic(true);
 requestAnimationFrame(tick);
