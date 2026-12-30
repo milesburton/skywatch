@@ -114,7 +114,8 @@ Colours: white for civil traffic, blue for friendly, orange for unknown.
 
 ## The track list
 
-Unknown tracks come first. Each shows who sees it now, when and by which sensor it was first seen,
+Unknown tracks come first. Each shows who sees it now, when and by which sensor it was first seen (once that
+has happened: drag the timeline forward to find out),
 for ships an AIS line (class, and its MMSI, course and speed once a station hears it, or "AIS off"), and for unknown aircraft and
 missiles the **warning time**: how long between first being seen and reaching the end
 of its route.

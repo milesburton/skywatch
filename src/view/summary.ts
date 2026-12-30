@@ -206,8 +206,11 @@ export const trackRows = (
         affiliation: v.affiliation,
         altitude: altitudeText(c.position.altM),
         seenBy: c.seenBy.map(name),
+        // The log is checked every few seconds, so a track can be in view just before its entry.
         firstSeen:
-          first === null ? 'Not yet seen' : `First seen ${clock(first.t)} by ${name(first.sensorId)}`,
+          first === null || (first.t > frame.t && c.seenBy.length === 0)
+            ? 'Not yet seen'
+            : `First seen ${clock(first.t)} by ${name(first.sensorId)}`,
         warning,
         identity: shipText(v, frame.t, Date.parse(scenario.epoch), {
           firstT: heard.get(v.id),
