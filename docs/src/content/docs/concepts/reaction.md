@@ -74,3 +74,20 @@ Two unknown aircraft come down from the Norwegian Sea towards a notional site
 off north-east Scotland. With every radar on, Lossiemouth's fighter meets the
 leader 17 minutes before it gets there. Switch off RRH Saxa Vord and it arrives
 about two minutes too late.
+
+## Scenario 10: Silent airliner
+
+A civil flight stops answering over France and keeps north towards London. Its
+ADS-B stops with its radio, so only radar still holds it, and it shows as
+unknown. The alert chain starts then, not when it was first seen.
+
+Each air force answers for its own airspace. Both start their chain at once:
+one fighter meets the track on the near side of the boundary, and the other
+meets it as it crosses. The first then breaks off. Here Saint-Dizier's fighter
+reaches it 27 minutes before the site, and Coningsby's takes it over at the
+Channel. If the first air force cannot reach the track before it leaves, only
+the second sends one.
+
+The boundary is drawn by hand down the middle of the Channel. It is **not** the
+real boundary between flight information regions, and real hand-overs follow
+agreed procedures that are not modelled here.

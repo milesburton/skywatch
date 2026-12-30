@@ -8,7 +8,7 @@ import {
   phaseAt,
   speedKmhAt,
 } from '../sim/engine.ts';
-import { type AlertPlan, alertMargin, type InterceptPlan } from '../sim/intercept.ts';
+import { type AlertPlan, alertFliers, alertMargin, type InterceptPlan } from '../sim/intercept.ts';
 import type { Affiliation, Scenario, ShipClass, Vehicle, VehicleKind } from '../sim/model.ts';
 import type { Pass } from '../sim/passes.ts';
 
@@ -165,16 +165,19 @@ export const reactionText = (
 
 /** For the raid an alert answers: whether it was met before reaching the objective, in words. */
 export const alertText = (alert: AlertPlan): string => {
-  const sent = alert.options.find((o) => o.status === 'sent');
-  const met = sent?.plan.interceptT ?? null;
+  const [first, relief] = alertFliers(alert);
+  const met = first?.plan.interceptT ?? null;
   if (alert.detectT === null) return 'Not seen, so no fighter is sent';
-  if (!sent || met === null) return 'No alert base can meet it';
+  if (!first || met === null) return 'No alert base can meet it';
+  const handed =
+    relief && first.status === 'sent' && alert.crossT !== null
+      ? `, ${relief.base.name} takes over ${clock(relief.plan.interceptT ?? alert.crossT)}`
+      : '';
   const margin = alertMargin(alert);
-  if (margin === null) return `${sent.base.name} meets it ${clock(met)}`;
+  const meets = `${first.base.name} meets it ${clock(met)}`;
+  if (margin === null) return `${meets}${handed}`;
   const minutes = Math.round(Math.abs(margin) / 60);
-  return margin >= 0
-    ? `${sent.base.name} meets it ${clock(met)}, ${minutes} min before the site`
-    : `${sent.base.name} meets it ${clock(met)}, ${minutes} min after it reaches the site`;
+  return `${meets}, ${minutes} min ${margin >= 0 ? 'before the site' : 'after it reaches the site'}${handed}`;
 };
 
 export const trackRows = (
@@ -198,8 +201,13 @@ export const trackRows = (
       const arrival = arrivalTime(v);
       const phase = phaseAt(v, frame.t);
       const lead = v.motion.type === 'ballistic' && arrival !== null ? `Impact ${clock(arrival)} · ` : '';
+      const answering = v.silentT !== undefined && frame.t < v.silentT;
       const reaction =
-        alert && alert.spec.target === v.id ? alertText(alert) : reactionText(scenario, v.id, plans);
+        alert && alert.spec.target === v.id
+          ? answering
+            ? 'Answering as a civil flight'
+            : alertText(alert)
+          : reactionText(scenario, v.id, plans);
       const warning =
         reaction !== null
           ? reaction

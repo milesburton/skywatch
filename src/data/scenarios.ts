@@ -2,6 +2,7 @@ import { interpolate } from '../sim/geo.ts';
 import type { Affiliation, Scenario, ShipClass, Vehicle } from '../sim/model.ts';
 import { parseTles } from '../sim/orbit.ts';
 import { type Leg, racetrack, route } from '../sim/route.ts';
+import { CHANNEL_BOUNDARY } from './airspace.ts';
 import { ALERT_BASES } from './bases.ts';
 import { EUROPE_BOUNDS, EUROPE_RADARS, EUROPE_SENSORS, sensorsNear, withBackdrop } from './europe.ts';
 import { airborneRadar, EARLY_WARNING_SATELLITE, FIXED_SENSORS, shipRadar } from './sensors.ts';
@@ -522,6 +523,27 @@ function northernProbe(): Vehicle[] {
   }));
 }
 
+/** A flight from the south that stops answering over France and carries on north. */
+const silentAirliner: Vehicle = {
+  id: 'sim472',
+  callsign: 'SIM 472',
+  kind: 'airliner',
+  affiliation: 'civil',
+  silentT: 300,
+  motion: {
+    type: 'route',
+    waypoints: route(
+      [
+        [1.5, 43.8, 11000],
+        [1, 47, 11000],
+        [0, 49.5, 11000],
+        [-0.3, 51.8, 11000],
+      ],
+      850,
+    ),
+  },
+};
+
 const WRITTEN: readonly Scenario[] = [
   {
     id: '01',
@@ -721,6 +743,24 @@ const WRITTEN: readonly Scenario[] = [
     bounds: { west: -14, south: 42, east: 14, north: 66 },
     objective: { label: 'OBJ-09 · NOTIONAL SITE', lon: -2.31, lat: 58.8 },
     alert: { target: 'trk9001', chain: { identifyS: 240, decideS: 180, scrambleS: 300 }, bases: ALERT_BASES },
+  },
+  {
+    id: '10',
+    title: 'Silent airliner',
+    brief:
+      'A civil flight stops answering over France and keeps north. Watch which fighter reaches it, and where one air force hands it to the other.',
+    epoch: '2026-12-21T09:00:00Z',
+    durationS: 4500,
+    vehicles: [...civilTraffic.slice(0, 2), silentAirliner],
+    sensors: sensorsNear([...FIXED_SENSORS, ...EUROPE_RADARS], WESTERN_EUROPE),
+    bounds: { west: -12, south: 43, east: 12, north: 57 },
+    objective: { label: 'OBJ-10 · NOTIONAL SITE', lon: -0.3, lat: 51.8 },
+    alert: {
+      target: 'sim472',
+      chain: { identifyS: 240, decideS: 180, scrambleS: 300 },
+      bases: ALERT_BASES,
+      handOver: { boundary: CHANNEL_BOUNDARY },
+    },
   },
 ];
 
