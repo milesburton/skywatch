@@ -63,6 +63,28 @@ describe('panel text', () => {
     expect(low?.warning).toMatch(/min warning before arrival/);
     expect(low?.firstSeen).toMatch(/AEW 1/);
   });
+
+  it('keeps the moment a track is first seen to itself until it happens', () => {
+    const s = SCENARIOS.find((x) => x.id === '06');
+    if (!s) throw new Error('no scenario 06');
+    const first = firstDetections(s);
+    const id = s.vehicles.find((v) => v.callsign === 'BALTIC TERN')?.id ?? '';
+    const seenT = first.get(id)?.t ?? Number.NaN;
+    const lineAt = (t: number) =>
+      trackRows(s, frameAt(s, t), first, new Map()).find((r) => r.id === id)?.firstSeen;
+    expect(lineAt(seenT - 60)).toBe('Not yet seen');
+    expect(lineAt(seenT)).toMatch(/^First seen T\+36:10 by AIS Ventspils/);
+    expect(lineAt(seenT + 3600)).toBe(lineAt(seenT));
+  });
+
+  it('never says a track in view is not yet seen, even between checks of the log', () => {
+    const s = SCENARIOS.find((x) => x.id === '06');
+    if (!s) throw new Error('no scenario 06');
+    const first = firstDetections(s);
+    for (let t = 2160; t <= 2180; t += 1)
+      for (const r of trackRows(s, frameAt(s, t), first, new Map()))
+        if (r.seenBy.length > 0) expect(r.firstSeen).not.toBe('Not yet seen');
+  });
 });
 
 describe('scenarios', () => {
