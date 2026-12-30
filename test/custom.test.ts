@@ -1,14 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
+  type AisUse,
   buildScenario,
   type CustomScenario,
+  type CustomTrack,
   decodeCustom,
   encodeCustom,
   LIMITS,
+  pointsNeeded,
+  voyageOf,
 } from '../src/data/custom.ts';
 import { BACKDROP_RADARS } from '../src/data/europe.ts';
 import { EARLY_WARNING_SATELLITE, FIXED_SENSORS } from '../src/data/sensors.ts';
-import { firstDetections } from '../src/sim/engine.ts';
+import { firstDetections, frameAt } from '../src/sim/engine.ts';
+import { shipText } from '../src/view/summary.ts';
+import { drawingHint, trackText } from '../src/writer.ts';
 
 const written: CustomScenario = {
   title: 'North Sea test',
@@ -162,5 +168,101 @@ describe('drawing a track', () => {
     const target = addPoint(launch.draft, [-1.5, 52.5]);
     expect(target.finished).toBe(true);
     expect(target.draft.points).toHaveLength(2);
+  });
+});
+
+describe('ships you write', () => {
+  // Out from the Humber into the middle of the North Sea.
+  const voyage = (
+    ais: AisUse,
+    points: CustomTrack['points'] = [
+      [0.6, 53.7],
+      [0.8, 53.8],
+      [3.2, 55.6],
+    ],
+  ) =>
+    ({
+      type: 'ship',
+      affiliation: 'civil',
+      altM: 0,
+      speedKmh: 30,
+      points,
+      ship: { shipClass: 'tanker', ais },
+    }) as const satisfies CustomTrack;
+  const run = (t: CustomTrack) => buildScenario({ title: '', brief: '', tracks: [t] });
+  const link = (k: unknown) => decodeCustom(btoa(JSON.stringify({ t: '', b: '', k: [k] })))?.tracks[0];
+  const twoPoints = [
+    [0, 55],
+    [1, 55],
+  ];
+
+  it('keep their class and AIS through the link', () => {
+    for (const ais of ['on', 'off', 'dark'] as const) {
+      const c = { title: '', brief: '', tracks: [voyage(ais)] };
+      expect(decodeCustom(encodeCustom(c))).toEqual(c);
+    }
+  });
+
+  it('read older links as ships without AIS, and check what they are given', () => {
+    const plain = { shipClass: 'cargo', ais: 'off' };
+    expect(link(['s', 'c', 0, 30, twoPoints])?.ship).toEqual(plain);
+    expect(link(['s', 'c', 0, 30, twoPoints, 'zz'])?.ship).toEqual(plain);
+    expect(link(['s', 'c', 0, 30, twoPoints, { a: 1 }])?.ship).toEqual(plain);
+    // Two points leave nowhere to go once dark.
+    expect(link(['s', 'c', 0, 30, twoPoints, 'td'])?.ship).toEqual({ shipClass: 'tanker', ais: 'on' });
+    expect(link(['a', 'c', 0, 30, twoPoints, 't1'])).not.toHaveProperty('ship');
+  });
+
+  it('are heard by AIS stations until they go dark, and then only radar can find them', () => {
+    const t = voyage('dark');
+    const s = run(t);
+    const off = voyageOf(t).darkT ?? Number.NaN;
+    const heard = (at: number) =>
+      frameAt(s, at).contacts[0]?.seenBy.some((id) => id.startsWith('ais-')) ?? false;
+    expect(heard(off - 60)).toBe(true);
+    expect(heard(off + 60)).toBe(false);
+    const always = run(voyage('on'));
+    expect(frameAt(always, off + 60).contacts[0]?.seenBy.some((id) => id.startsWith('ais-'))).toBe(true);
+    // Far enough out, nothing sees it at all.
+    expect(frameAt(s, voyageOf(t).endT - 60).contacts[0]?.seenBy).toEqual([]);
+
+    const v = s.vehicles[0];
+    if (!v) throw new Error('no ship');
+    expect(shipText(v, off - 60, 0)).toMatch(/^Tanker · MMSI 199\d{6} · /);
+    expect(shipText(v, off + 60, 0)).toMatch(/^Tanker · AIS off since T\+/);
+  });
+
+  it('get up to twelve hours, and AIS stations; other scenarios keep to three without them', () => {
+    const long = voyage('on', [
+      [0, 54],
+      [8, 56],
+      [-3, 60],
+    ]);
+    expect(run(long).durationS).toBe(12 * 3600);
+    expect(voyageOf(long).isCut).toBe(true);
+    expect(trackText(long)).toContain('too far to finish');
+    expect(run(voyage('off')).sensors.some((x) => x.kind === 'ais')).toBe(true);
+    const slow = run({
+      type: 'aircraft',
+      affiliation: 'civil',
+      altM: 3000,
+      speedKmh: 30,
+      points: long.points,
+    });
+    expect(slow.durationS).toBe(3 * 3600);
+    expect(slow.sensors.some((x) => x.kind === 'ais')).toBe(false);
+  });
+
+  it('say what to click next', () => {
+    const at = (n: number) => drawingHint({ ...voyage('dark'), points: voyage('dark').points.slice(0, n) });
+    expect([at(0), at(1), at(2)].map((x) => x.split(' ').slice(0, 5).join(' '))).toEqual([
+      'Click where the ship sets',
+      'Click where its AIS goes',
+      'Click where it goes next,',
+    ]);
+    expect(at(3)).toContain('Finish track');
+    expect(pointsNeeded(voyage('dark'))).toBe(3);
+    expect(pointsNeeded(voyage('on'))).toBe(2);
+    expect(trackText(voyage('dark'))).toMatch(/^tanker · 30 km\/h · AIS off at T\+/);
   });
 });

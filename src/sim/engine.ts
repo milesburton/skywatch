@@ -56,9 +56,13 @@ export const sensorPosition = (
 
 export const isShip = (v: Vehicle): boolean => v.kind === 'ship' || v.kind === 'warship';
 
-/** AIS for ships that transmit it, ADS-B for airliners (unless switched off) or anything set to. */
-export const broadcastOf = (v: Vehicle): Broadcast =>
-  v.ship?.ais ? 'ais' : (v.adsb ?? v.kind === 'airliner') ? 'ads-b' : null;
+/** Whether a ship is transmitting AIS at t. */
+export const isTransmitting = (v: Vehicle, t: number): boolean =>
+  Boolean(v.ship?.ais) && t < (v.ship?.ais?.offT ?? Number.POSITIVE_INFINITY);
+
+/** AIS for ships while they transmit it, ADS-B for airliners (unless switched off) or anything set to. */
+export const broadcastOf = (v: Vehicle, t: number): Broadcast =>
+  isTransmitting(v, t) ? 'ais' : (v.adsb ?? v.kind === 'airliner') ? 'ads-b' : null;
 
 /** A vehicle never detects itself, so an airborne radar does not report its own aircraft. */
 const carries = (s: Sensor, v: Vehicle): boolean => s.mount.type === 'vehicle' && s.mount.vehicleId === v.id;
@@ -86,7 +90,7 @@ export const frameAt = (scenario: Scenario, t: number): Frame => {
     const position = vehiclePosition(vehicle, t, epochMs);
     if (!position) return [];
     const ship = isShip(vehicle);
-    const domains = domainsOf(ship, position.altM, phaseAt(vehicle, t) === 'boost', broadcastOf(vehicle));
+    const domains = domainsOf(ship, position.altM, phaseAt(vehicle, t) === 'boost', broadcastOf(vehicle, t));
     // A ship is seen (and its AIS aerial heard) by its mast, not its waterline.
     const target = ship ? { ...position, altM: position.altM + SHIP_MAST_M } : position;
     const seenBy = sensors
@@ -99,10 +103,14 @@ export const frameAt = (scenario: Scenario, t: number): Frame => {
 
 export type FirstDetection = { readonly t: number; readonly sensorId: string };
 
+/** Longer scenarios are about ships, which are slow enough to check less often. */
+const LONG_S = 3 * 3600;
+const stepFor = (s: Scenario): number => (s.durationS > LONG_S ? 20 : 5);
+
 /** For each vehicle, when each sensor first saw it (seconds), checked every stepS seconds. */
 export type DetectionLog = ReadonlyMap<string, ReadonlyMap<string, number>>;
 
-export const detectionLog = (scenario: Scenario, stepS = 5): DetectionLog => {
+export const detectionLog = (scenario: Scenario, stepS = stepFor(scenario)): DetectionLog => {
   const steps = Array.from({ length: Math.floor(scenario.durationS / stepS) + 1 }, (_, i) => i * stepS);
   const frames = steps.map((t) => frameAt(scenario, t));
   return new Map(
@@ -129,8 +137,8 @@ export const firstFromLog = (log: DetectionLog): ReadonlyMap<string, FirstDetect
     }),
   );
 
-export const firstDetections = (scenario: Scenario, stepS = 5): ReadonlyMap<string, FirstDetection | null> =>
-  firstFromLog(detectionLog(scenario, stepS));
+export const firstDetections = (scenario: Scenario): ReadonlyMap<string, FirstDetection | null> =>
+  firstFromLog(detectionLog(scenario));
 
 /** Speed over the ground at t in km/h, from positions a few seconds either side; null when not moving. */
 export const speedKmhAt = (v: Vehicle, t: number, epochMs: number): number | null => {

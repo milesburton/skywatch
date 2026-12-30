@@ -66,12 +66,12 @@ const byId = (id: string): Scenario => {
 
 describe('broadcasts', () => {
   it('airliners send ADS-B, ships with AIS send AIS, and nothing else sends anything', () => {
-    expect(broadcastOf(ship('a', '199000001', 2))).toBe('ais');
-    expect(broadcastOf(ship('b', null, 2))).toBeNull();
+    expect(broadcastOf(ship('a', '199000001', 2), 0)).toBe('ais');
+    expect(broadcastOf(ship('b', null, 2), 0)).toBeNull();
     const liner = { ...ship('c', null, 2), kind: 'airliner' as const, ship: undefined };
-    expect(broadcastOf(liner)).toBe('ads-b');
-    expect(broadcastOf({ ...liner, adsb: false })).toBeNull();
-    expect(broadcastOf({ ...liner, kind: 'fighter' as const })).toBeNull();
+    expect(broadcastOf(liner, 0)).toBe('ads-b');
+    expect(broadcastOf({ ...liner, adsb: false }, 0)).toBeNull();
+    expect(broadcastOf({ ...liner, kind: 'fighter' as const }, 0)).toBeNull();
     expect(domainsOf(true, 0, false, 'ais')).toEqual(['surface', 'ais']);
     expect(domainsOf(false, 11000, false, 'ads-b')).toEqual(['air', 'ads-b']);
   });

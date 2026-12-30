@@ -14,7 +14,7 @@ description: The controls, what the symbols mean, and how to share a view.
   warning times are worked out again straight away.
 - **Your sensors**: place your own radars; see below.
 - **Write a scenario**: draw your own tracks; see below.
-- **Timeline**: play or pause, choose a speed (1× to 60×), or drag to any moment.
+- **Timeline**: play or pause, choose a speed (1× to 300×), or drag to any moment.
 - **Map**: scroll to zoom, drag to pan.
 - **Tracks**: click one to bring its label forward on the map and chart its altitude.
 
@@ -66,14 +66,26 @@ Open **Write a scenario**, give it a title and a brief if you like, then for eac
 
 1. Choose the **track type** (aircraft, fast jet, low-flying and fast, ship, or ballistic missile),
    **who it is** (unknown, friendly or civil), its **height** and its **speed**. Each type fills in a
-   usual height and speed.
+   usual height and speed. A ship has a **class** and an **AIS** setting instead of a height.
 2. Press **Add track** and click the map to lay down its route. Time pauses while you draw.
 3. Press **Finish track** (Esc cancels). A ballistic missile needs only two clicks, launch then
    target, and finishes itself.
 
+### Ships and AIS
+
+A ship's AIS can be **on**, **off**, or **off at 2nd point**. For the last one, the first click is
+where it sets off, the second is where it goes dark, and the rest are where it goes unannounced. It needs at least three
+points. Once dark, only radar can see it, so far from the coast it is lost. See
+[Ships, AIS and ADS-B](/concepts/ships-ais/).
+
+Any scenario with a ship also gets the AIS shore stations.
+
+### How it runs
+
 Up to twelve tracks. Your scenario appears in the scenario list as **Yours** and plays from the start
 each time you change it. It runs against the built-in radars, the infrared early-warning satellite,
-and any sensors you placed, and lasts until the last track arrives (at most three hours).
+and any sensors you placed, and lasts until the last track arrives: at most three hours, or twelve
+if there is a ship. The track list says if a ship has too far to go.
 
 Tracks are numbered TRK 1001 onwards. Nothing is stored anywhere: the scenario lives in the address
 (`s=…`), so copy the address to keep or share it. **Clear scenario** starts again.
