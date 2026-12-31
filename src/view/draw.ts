@@ -192,9 +192,9 @@ const CLOSE_SCALE = 4000;
  * zoom in, and every sensor on a crowded map with the whole continent in view.
  */
 const plain = (s: Scene, sensor: Sensor): boolean => {
-  const { backdrop, sensors } = s.scenario;
+  const { backdrop, cover, sensors } = s.scenario;
   if (backdrop?.has(sensor.id)) return s.projection.scale() < CLOSE_SCALE;
-  const own = sensors.length - (backdrop?.size ?? 0);
+  const own = sensors.length - (backdrop?.size ?? 0) - (cover?.size ?? 0);
   return own > CROWDED && s.projection.scale() < FAR_SCALE;
 };
 

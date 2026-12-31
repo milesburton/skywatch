@@ -4,7 +4,14 @@ import { parseTles } from '../sim/orbit.ts';
 import { type Leg, racetrack, route } from '../sim/route.ts';
 import { CHANNEL_BOUNDARY } from './airspace.ts';
 import { ALERT_BASES } from './bases.ts';
-import { EUROPE_BOUNDS, EUROPE_RADARS, EUROPE_SENSORS, sensorsNear, withBackdrop } from './europe.ts';
+import {
+  BACKDROP_RADARS,
+  EUROPE_BOUNDS,
+  EUROPE_RADARS,
+  EUROPE_SENSORS,
+  sensorsNear,
+  withBackdrop,
+} from './europe.ts';
 import { airborneRadar, EARLY_WARNING_SATELLITE, FIXED_SENSORS, shipRadar } from './sensors.ts';
 import tleText from './tle-snapshot.txt?raw';
 
@@ -905,6 +912,22 @@ const WRITTEN: readonly Scenario[] = [
  * lessons rest on which few radars are there.
  */
 const WITH_BACKDROP = new Set(['01', '02', '04']);
+
+/**
+ * The others get only the radars in this band of longitude: the Nordic, Baltic and eastern sites, too far from
+ * their tracks to change what they teach.
+ */
+const EAST_DEG = { from: 14, to: 40 };
+const EASTERN_RADARS = BACKDROP_RADARS.filter(
+  (r) => r.mount.type === 'fixed' && r.mount.lon >= EAST_DEG.from && r.mount.lon <= EAST_DEG.to,
+);
+
+const withEast = (s: Scenario): Scenario => {
+  const have = new Set(s.sensors.map((x) => x.id));
+  const extra = EASTERN_RADARS.filter((r) => !have.has(r.id));
+  return { ...s, sensors: [...s.sensors, ...extra], cover: new Set(extra.map((r) => r.id)) };
+};
+const WITH_EAST = new Set(['03', '05', '08', '09', '10', '11', '12', '13']);
 export const SCENARIOS: readonly Scenario[] = WRITTEN.map((s) =>
-  WITH_BACKDROP.has(s.id) ? withBackdrop(s) : s,
+  WITH_BACKDROP.has(s.id) ? withBackdrop(s) : WITH_EAST.has(s.id) ? withEast(s) : s,
 );
